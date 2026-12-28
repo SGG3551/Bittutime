@@ -25,6 +25,7 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   const scrollDownBtn = document.getElementById("scroll-down-btn");
   const decoyView = document.getElementById("decoy-view");
   const vSections = Array.from(document.querySelectorAll(".v-section"));
+  const tfBgSlides = Array.from(document.querySelectorAll(".tf-bg-slide"));
 
   const clockHmEl = document.getElementById("clock-hm");
   const clockSecEl = document.getElementById("clock-sec");
@@ -89,160 +90,222 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   let lbIndex = 0, autoplayTimer = null, lastTapTime = 0, clockRaf = null;
 
   // =========================================================================
-  // A. RACING CAR ENGINE SOUND ENGINE (AUTO ON ENTER + PAGE 1 BUTTON + PAGE 2 + PAGE 3)
+  // A. SMOOTH WARM SPORTS CAR SOUND ENGINE (BROWN NOISE + SUB-SINE, LOW VOLUME)
   // =========================================================================
   let audioCtx = null;
+  let masterComp = null;
+  let noiseBuf = null;
+  let activePullNodes = null;
   let engineRunning = false;
-  let idleNodes = null;
   let entrySoundPlayed = false;
 
   function ensureAudio() {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
+      if (!AC) return null;
+      audioCtx = new AC();
+      masterComp = audioCtx.createDynamicsCompressor();
+      masterComp.threshold.value = -18;
+      masterComp.ratio.value = 6;
+      masterComp.connect(audioCtx.destination);
+
+      // Warm brown-noise buffer for natural exhaust air rumble (no electronic buzz)
+      const len = audioCtx.sampleRate * 2;
+      noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.025 * white) / 1.025;
+        data[i] = last * 2.8;
+      }
     }
-    if (audioCtx && audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
-    }
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
     return audioCtx;
   }
 
-  function playEngineRev(brand = "mercedes", duration = 0.28) {
-    const ctx = ensureAudio();
-    if (!ctx || ctx.state !== "running") return false;
-    const now = ctx.currentTime;
-    const baseFreq = brand === "bmw" ? 68 : 48;
-    const peakFreq = brand === "bmw" ? 172 : 124;
-
-    const osc1 = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-
-    osc1.type = "sawtooth";
-    osc2.type = brand === "bmw" ? "sawtooth" : "triangle";
-
-    osc1.frequency.setValueAtTime(baseFreq, now);
-    osc1.frequency.exponentialRampToValueAtTime(peakFreq, now + duration * 0.45);
-    osc1.frequency.exponentialRampToValueAtTime(baseFreq * 1.1, now + duration);
-
-    osc2.frequency.setValueAtTime(baseFreq * 1.5, now);
-    osc2.frequency.exponentialRampToValueAtTime(peakFreq * 1.5, now + duration * 0.45);
-    osc2.frequency.exponentialRampToValueAtTime(baseFreq * 1.6, now + duration);
-
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(230, now);
-    filter.frequency.exponentialRampToValueAtTime(980, now + duration * 0.45);
-    filter.frequency.exponentialRampToValueAtTime(260, now + duration);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.14, now + 0.04);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    osc1.connect(filter);
-    osc2.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc1.start(now); osc2.start(now);
-    osc1.stop(now + duration + 0.02); osc2.stop(now + duration + 0.02);
-    return true;
-  }
-
-  function playIgnitionSequence() {
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    [0, 0.14, 0.28].forEach((offset) => {
-      const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
-      o.type = "sawtooth";
-      o.frequency.setValueAtTime(38, now + offset);
-      f.type = "lowpass"; f.frequency.value = 190;
-      g.gain.setValueAtTime(0.001, now + offset);
-      g.gain.linearRampToValueAtTime(0.13, now + offset + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.11);
-      o.connect(f); f.connect(g); g.connect(ctx.destination);
-      o.start(now + offset); o.stop(now + offset + 0.12);
-    });
-    setTimeout(() => playEngineRev("mercedes", 0.85), 380);
-  }
-
-  function startEngineIdle() {
-    if (idleNodes) return;
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    o1.type = "sawtooth"; o1.frequency.value = 44;
-    o2.type = "triangle"; o2.frequency.value = 66;
-    f.type = "lowpass"; f.frequency.value = 155;
-    g.gain.value = 0.042;
-    o1.connect(f); o2.connect(f); f.connect(g); g.connect(ctx.destination);
-    o1.start(); o2.start();
-    idleNodes = { o1, o2, g };
-  }
-
-  function stopEngineIdle() {
-    if (!idleNodes) return;
-    try { idleNodes.o1.stop(); idleNodes.o2.stop(); } catch {}
-    idleNodes = null;
-  }
-
-  function turnEngineOn() {
-    if (engineRunning) return;
-    engineRunning = true;
-    engineStartBtn.classList.add("engine-on");
-    engineBtnState.textContent = "STOP";
-    playIgnitionSequence();
-    setTimeout(() => { if (engineRunning) startEngineIdle(); }, 950);
-  }
-
-  function turnEngineOff() {
+  function stopContinuousRaceSound() {
+    if (!activePullNodes) return;
+    try {
+      const now = audioCtx.currentTime;
+      activePullNodes.masterGain.gain.cancelScheduledValues(now);
+      activePullNodes.masterGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      setTimeout(() => {
+        try {
+          activePullNodes.sub1.stop();
+          activePullNodes.sub2.stop();
+          activePullNodes.noise.stop();
+        } catch {}
+        activePullNodes = null;
+      }, 250);
+    } catch {
+      activePullNodes = null;
+    }
     engineRunning = false;
     engineStartBtn.classList.remove("engine-on");
     engineBtnState.textContent = "START";
-    stopEngineIdle();
+  }
+
+  // Smooth ~6.8-second continuous multi-gear acceleration pull at gentle, non-loud volume
+  function playContinuousRacePull(mode = "race") {
+    const ctx = ensureAudio();
+    if (!ctx || ctx.state !== "running") return false;
+    stopContinuousRaceSound();
+
+    const now = ctx.currentTime;
+    const dur = 6.8;
+
+    const sub1 = ctx.createOscillator();
+    const sub2 = ctx.createOscillator();
+    const noise = ctx.createBufferSource();
+    noise.buffer = noiseBuf;
+    noise.loop = true;
+
+    sub1.type = "sine";
+    sub2.type = "triangle";
+
+    const lpOsc = ctx.createBiquadFilter();
+    lpOsc.type = "lowpass";
+    lpOsc.frequency.value = 210; // Cuts all harsh buzz above 210Hz
+
+    const bpNoise = ctx.createBiquadFilter();
+    bpNoise.type = "bandpass";
+    bpNoise.Q.value = 1.4;
+
+    const masterGain = ctx.createGain();
+    const oscGain = ctx.createGain();
+    const noiseGain = ctx.createGain();
+
+    oscGain.gain.value = 0.065;   // Soft, warm sub-bass
+    noiseGain.gain.value = 0.085; // Smooth exhaust air rumble
+
+    // Multi-gear acceleration frequencies (different pitch profile for Engine Start vs Entry)
+    const fBase = mode === "ignition" ? 42 : 48;
+    const gears = [
+      [0.0, fBase],
+      [1.15, fBase * 1.95],
+      [1.3, fBase * 1.45],
+      [2.65, fBase * 2.15],
+      [2.82, fBase * 1.6],
+      [4.35, fBase * 2.3],
+      [4.52, fBase * 1.75],
+      [6.4, fBase * 2.45],
+      [dur, fBase * 1.35]
+    ];
+
+    sub1.frequency.setValueAtTime(gears[0][1], now);
+    sub2.frequency.setValueAtTime(gears[0][1] * 1.5, now);
+    bpNoise.frequency.setValueAtTime(gears[0][1] * 2.2, now);
+
+    for (let i = 1; i < gears.length; i++) {
+      const [t, f] = gears[i];
+      sub1.frequency.linearRampToValueAtTime(f, now + t);
+      sub2.frequency.linearRampToValueAtTime(f * 1.5, now + t);
+      bpNoise.frequency.linearRampToValueAtTime(f * 2.4, now + t);
+    }
+
+    // Gentle fade-in and fade-out envelope (never loud)
+    masterGain.gain.setValueAtTime(0.001, now);
+    masterGain.gain.linearRampToValueAtTime(0.85, now + 0.35);
+    masterGain.gain.setValueAtTime(0.85, now + dur - 0.8);
+    masterGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    sub1.connect(lpOsc);
+    sub2.connect(lpOsc);
+    lpOsc.connect(oscGain);
+    oscGain.connect(masterGain);
+
+    noise.connect(bpNoise);
+    bpNoise.connect(noiseGain);
+    noiseGain.connect(masterGain);
+
+    masterGain.connect(masterComp);
+
+    sub1.start(now); sub2.start(now); noise.start(now);
+    sub1.stop(now + dur + 0.05); sub2.stop(now + dur + 0.05); noise.stop(now + dur + 0.05);
+
+    activePullNodes = { sub1, sub2, noise, masterGain };
+    if (mode === "ignition") {
+      engineRunning = true;
+      engineStartBtn.classList.add("engine-on");
+      engineBtnState.textContent = "STOP";
+    }
+    setTimeout(() => {
+      if (activePullNodes && activePullNodes.masterGain === masterGain) {
+        activePullNodes = null;
+        engineRunning = false;
+        engineStartBtn.classList.remove("engine-on");
+        engineBtnState.textContent = "START";
+      }
+    }, dur * 1000 + 80);
+
+    return true;
+  }
+
+  // Soft warm throttle tap for Page 3 Calculator / Tools
+  function playSoftCarBlip(brand = "mercedes") {
+    const ctx = ensureAudio();
+    if (!ctx || ctx.state !== "running") return;
+    const now = ctx.currentTime;
+    const dur = 0.14;
+    const o = ctx.createOscillator();
+    const lp = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    o.type = "sine";
+    const f0 = brand === "bmw" ? 64 : 52;
+    o.frequency.setValueAtTime(f0, now);
+    o.frequency.exponentialRampToValueAtTime(f0 * 1.65, now + dur * 0.5);
+    o.frequency.exponentialRampToValueAtTime(f0, now + dur);
+    lp.type = "lowpass"; lp.frequency.value = 200;
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.06, now + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    o.connect(lp); lp.connect(g); g.connect(masterComp);
+    o.start(now); o.stop(now + dur + 0.02);
   }
 
   engineStartBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     entrySoundPlayed = true;
-    if (engineRunning) turnEngineOff();
-    else turnEngineOn();
+    if (engineRunning) stopContinuousRaceSound();
+    else playContinuousRacePull("ignition");
   });
 
-  // Automatically attempt racing car sound on enter + guarantee on first interaction if browser blocks autoplay
-  function tryPlayEntryRaceSound() {
+  function tryAutoRaceOnEntry() {
     if (entrySoundPlayed || !isLocked) return;
     const ctx = ensureAudio();
     if (!ctx) return;
     if (ctx.state === "running") {
       entrySoundPlayed = true;
-      playEngineRev("mercedes", 0.75);
-      setTimeout(() => playEngineRev("bmw", 0.55), 320);
+      playContinuousRacePull("race");
     } else {
       ctx.resume().then(() => {
         if (!entrySoundPlayed && isLocked) {
           entrySoundPlayed = true;
-          playEngineRev("mercedes", 0.75);
-          setTimeout(() => playEngineRev("bmw", 0.55), 320);
+          playContinuousRacePull("race");
         }
       }).catch(() => {});
     }
   }
-  window.addEventListener("load", tryPlayEntryRaceSound);
+  window.addEventListener("load", tryAutoRaceOnEntry);
   ["pointerdown", "keydown", "touchstart"].forEach((evt) => {
     document.addEventListener(evt, () => {
       ensureAudio();
-      if (!entrySoundPlayed && isLocked) tryPlayEntryRaceSound();
+      if (!entrySoundPlayed && isLocked) tryAutoRaceOnEntry();
     }, { once: true });
   });
 
   // =========================================================================
-  // B. TOP HEADER: SGG REVEAL + REALISTIC SUNNY / RAINY / WINTER CANVAS
+  // B. TOP HEADER: SGG REVEAL + WEATHER PARTICLES + PAGE 2 TRANSFORMERS SLIDESHOW
   // =========================================================================
-  sggBtn.addEventListener("click", () => {
-    sggFullname.classList.toggle("open");
-  });
+  sggBtn.addEventListener("click", () => sggFullname.classList.toggle("open"));
+
+  let tfSlideIdx = 0;
+  setInterval(() => {
+    if (!isLocked || tfBgSlides.length === 0) return;
+    tfSlideIdx = (tfSlideIdx + 1) % tfBgSlides.length;
+    tfBgSlides.forEach((s, i) => s.classList.toggle("active", i === tfSlideIdx));
+  }, 5000);
 
   let activeWeather = "rainy";
   let particles = [], snowDriftPile = [], sunRayAngle = 0;
@@ -346,7 +409,7 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   requestAnimationFrame(renderWeatherLoop);
 
   // =========================================================================
-  // C. PAGE 1: 12-HOUR CLOCK (SMALL SECONDS) + TRANSFORMERS TRIGGER
+  // C. PAGE 1: 12-HOUR CLOCK + MILLISECONDS + TRANSFORMERS TRIGGER
   // =========================================================================
   function tickClock() {
     if (!isLocked) { clockRaf = null; return; }
@@ -389,7 +452,7 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   });
 
   // =========================================================================
-  // D. VERTICAL SCROLL UP/DOWN + RACING SOUND ON PAGE 2 ENTRY
+  // D. VERTICAL SCROLL UP/DOWN + CONTINUOUS SOUND ON PAGE 2
   // =========================================================================
   function goToPage(idx) {
     currentPageIdx = Math.max(0, Math.min(vSections.length - 1, idx));
@@ -407,7 +470,7 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
     if (currentPageIdx !== prevSectionIdx) {
       prevSectionIdx = currentPageIdx;
       if (currentPageIdx === 1) {
-        playEngineRev("mercedes", 0.72);
+        playContinuousRacePull("race");
       }
     }
   }, { passive: true });
@@ -422,15 +485,15 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   });
 
   // =========================================================================
-  // E. PAGE 3 TOOLS (MERCEDES / BMW SOUNDS ON CLICK, KEYPAD & HOVER)
+  // E. PAGE 3 TOOLS (SOFT MERCEDES / BMW SOUNDS ON CLICK, KEYPAD & HOVER)
   // =========================================================================
   let lastHoverSound = 0;
   document.querySelectorAll(".tool-hover-sound, #calc-widget").forEach((w) => {
     w.addEventListener("mouseenter", () => {
       const now = Date.now();
-      if (now - lastHoverSound > 450) {
+      if (now - lastHoverSound > 550) {
         lastHoverSound = now;
-        playEngineRev(Math.random() > 0.5 ? "bmw" : "mercedes", 0.14);
+        playSoftCarBlip(Math.random() > 0.5 ? "bmw" : "mercedes");
       }
     });
   });
@@ -452,7 +515,7 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   }
 
   function handleCalcKey(k) {
-    playEngineRev(k === "=" ? "mercedes" : "bmw", k === "=" ? 0.35 : 0.13);
+    playSoftCarBlip(k === "=" ? "mercedes" : "bmw");
     if (k === "C") { calcStr = ""; calcExprEl.textContent = "0"; calcResEl.textContent = "0"; }
     else if (k === "BS") { calcStr = calcStr.slice(0, -1); calcExprEl.textContent = calcStr || "0"; }
     else if (k === "=") {
@@ -530,7 +593,7 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
     if (h !== null) setCompassHeading(h);
   }
   compassSensorBtn.addEventListener("click", async () => {
-    playEngineRev("bmw", 0.2);
+    playSoftCarBlip("bmw");
     if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
       try { const p = await DeviceOrientationEvent.requestPermission(); if (p === "granted") window.addEventListener("deviceorientation", handleOrientation, true); } catch {}
     } else if ("ondeviceorientationabsolute" in window) {
@@ -555,7 +618,7 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   function renderTimer() { timerDisplay.textContent = `${String(Math.floor(timerRem / 60)).padStart(2, "0")}:${String(timerRem % 60).padStart(2, "0")}`; }
   document.querySelectorAll(".timer-presets [data-sec]").forEach((b) => {
     b.addEventListener("click", () => {
-      playEngineRev("bmw", 0.16);
+      playSoftCarBlip("bmw");
       clearInterval(timerInterval); timerInterval = null; timerStartBtn.textContent = "Start";
       timerRem = Number(b.dataset.sec) || 60;
       timerMinInp.value = Math.floor(timerRem / 60); timerSecInp.value = timerRem % 60;
@@ -568,7 +631,7 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
     renderTimer();
   }));
   timerStartBtn.addEventListener("click", () => {
-    playEngineRev("mercedes", 0.28);
+    playSoftCarBlip("mercedes");
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; timerStartBtn.textContent = "Start"; return; }
     if (timerRem <= 0) timerRem = Math.max(1, (Number(timerMinInp.value) || 0) * 60 + (Number(timerSecInp.value) || 0));
     timerStartBtn.textContent = "Pause";
@@ -576,12 +639,12 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
       timerRem--; renderTimer();
       if (timerRem <= 0) {
         clearInterval(timerInterval); timerInterval = null; timerStartBtn.textContent = "Start";
-        playEngineRev("bmw", 0.7); showToast("Timer finished!");
+        playSoftCarBlip("bmw"); showToast("Timer finished!");
       }
     }, 1000);
   });
   timerResetBtn.addEventListener("click", () => {
-    playEngineRev("bmw", 0.15);
+    playSoftCarBlip("bmw");
     clearInterval(timerInterval); timerInterval = null; timerStartBtn.textContent = "Start";
     timerRem = (Number(timerMinInp.value) || 0) * 60 + (Number(timerSecInp.value) || 0);
     renderTimer();
@@ -651,425 +714,4 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
 
   async function sha256Hex(text) {
     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-  }
-  async function deriveSessionKey(password) {
-    const enc = new TextEncoder();
-    const km = await crypto.subtle.importKey("raw", enc.encode(password), { name: "PBKDF2" }, false, ["deriveKey"]);
-    return crypto.subtle.deriveKey(
-      { name: "PBKDF2", salt: enc.encode("shared_cloud_gallery_aes_salt_2026"), iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
-      km, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
-    );
-  }
-  function bytesToHex(bytes) { return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join(""); }
-  function hexToBytes(hex) {
-    const out = new Uint8Array(hex.length / 2);
-    for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-    return out;
-  }
-  function getMediaKind(mime, name) {
-    const t = (mime || "").toLowerCase(), n = (name || "").toLowerCase();
-    if (t.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp|svg|avif)$/.test(n)) return "photo";
-    if (t.startsWith("video/") || /\.(mp4|webm|mov|mkv|avi|m4v)$/.test(n)) return "video";
-    if (t.startsWith("audio/") || /\.(mp3|wav|m4a|ogg|aac|flac|opus)$/.test(n)) return "audio";
-    return "photo";
-  }
-
-  async function prepareBytes(file, kind) {
-    if (kind !== "photo" || file.type === "image/gif" || file.size <= 3 * 1024 * 1024) {
-      return { bytes: await file.arrayBuffer(), mime: file.type || "application/octet-stream" };
-    }
-    return new Promise((resolve) => {
-      const u = URL.createObjectURL(file), img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(u);
-        const maxD = 2048; let { width, height } = img;
-        if (width <= maxD && height <= maxD && file.size <= 4 * 1024 * 1024) {
-          file.arrayBuffer().then((b) => resolve({ bytes: b, mime: file.type || "image/jpeg" })); return;
-        }
-        if (width > height && width > maxD) { height = Math.round((height * maxD) / width); width = maxD; }
-        else if (height > maxD) { width = Math.round((width * maxD) / height); height = maxD; }
-        const c = document.createElement("canvas"); c.width = width; c.height = height;
-        c.getContext("2d").drawImage(img, 0, 0, width, height);
-        c.toBlob(async (b) => {
-          c.width = 0; c.height = 0;
-          resolve(b ? { bytes: await b.arrayBuffer(), mime: "image/jpeg" } : { bytes: await file.arrayBuffer(), mime: file.type || "image/jpeg" });
-        }, "image/jpeg", 0.86);
-      };
-      img.onerror = async () => { URL.revokeObjectURL(u); resolve({ bytes: await file.arrayBuffer(), mime: file.type || "image/jpeg" }); };
-      img.src = u;
-    });
-  }
-
-  async function encryptMediaFile(file, kind) {
-    const { bytes, mime } = await prepareBytes(file, kind);
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, sessionKey, bytes);
-    return { ivHex: bytesToHex(iv), cipherBlob: new Blob([cipherBuf], { type: "application/octet-stream" }), mime, size: cipherBuf.byteLength };
-  }
-
-  async function downloadAndDecryptRow(row) {
-    const { data, error } = await sb.storage.from(BUCKET_NAME).download(row.storage_path);
-    if (error) throw error;
-    const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: hexToBytes(row.iv_hex) }, sessionKey, await data.arrayBuffer());
-    return URL.createObjectURL(new Blob([plainBuf], { type: row.mime_type || "application/octet-stream" }));
-  }
-
-  function isSupabaseConfigured() {
-    return SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20 && !SUPABASE_URL.includes("PASTE_YOUR");
-  }
-
-  unlockForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    unlockEnvNote.style.display = "none";
-    if (!window.crypto || !window.crypto.subtle) {
-      unlockEnvNote.textContent = "Requires HTTPS, localhost, or desktop file://.";
-      unlockEnvNote.style.display = "block";
-      return;
-    }
-    const entered = passphraseInput.value;
-    if (!entered) { shakeInput(); return; }
-
-    unlockBtn.disabled = true; unlockBtn.textContent = "Unlocking..."; passphraseInput.disabled = true;
-    try {
-      const h = await sha256Hex(PASSWORD_SALT + entered);
-      if (h !== FIXED_PASSWORD_HASH) { passphraseInput.disabled = false; shakeInput(); return; }
-
-      sessionKey = await deriveSessionKey(entered);
-      vaultId = await sha256Hex("vault_namespace_2026:" + entered);
-      passphraseInput.value = "";
-
-      isLocked = false;
-      stopClock(); turnEngineOff(); closeUnlockModal();
-      decoyView.classList.add("hidden"); topHeader.classList.add("hidden");
-      pageDotsWrap.classList.add("hidden"); weatherCanvas.classList.add("hidden");
-      if (sunnyOrb) sunnyOrb.classList.add("hidden");
-      galleryView.classList.remove("hidden"); galleryView.setAttribute("aria-hidden", "false");
-
-      if (!isSupabaseConfigured() || typeof window.supabase === "undefined") {
-        setupBanner.classList.remove("hidden");
-        syncBadge.innerHTML = `<span class="sync-dot" style="background:#ef4444"></span>Not Configured`;
-        renderFoldersAndGrid(); return;
-      }
-
-      setupBanner.classList.add("hidden");
-      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      await syncFromCloud();
-      subscribeRealtime();
-    } catch (err) {
-      unlockEnvNote.textContent = err.message || "Could not unlock.";
-      unlockEnvNote.style.display = "block";
-    } finally {
-      unlockBtn.disabled = false; unlockBtn.textContent = "Unlock"; passphraseInput.disabled = false;
-    }
-  });
-
-  async function syncFromCloud() {
-    if (isLocked || !sb) return;
-    syncBadge.innerHTML = `<span class="sync-dot" style="background:#facc15"></span>Syncing...`;
-    const { data, error } = await sb.from("shared_gallery").select("*").eq("vault_id", vaultId).order("created_at", { ascending: true });
-    if (error) { showToast("Sync error: " + error.message); syncBadge.innerHTML = `<span class="sync-dot" style="background:#ef4444"></span>Sync Error`; return; }
-
-    const prevMap = new Map(allCloudItems.map((x) => [x.id, x]));
-    const nextList = [];
-    for (const row of (data || [])) {
-      const prev = prevMap.get(row.id);
-      const kind = getMediaKind(row.mime_type, row.file_name);
-      if (prev) nextList.push(prev);
-      else if (kind === "photo") { try { nextList.push({ ...row, kind, url: await downloadAndDecryptRow(row) }); } catch {} }
-      else nextList.push({ ...row, kind, url: null });
-    }
-    const keep = new Set(nextList.map((x) => x.id));
-    for (const old of allCloudItems) if (!keep.has(old.id) && old.url) URL.revokeObjectURL(old.url);
-    allCloudItems = nextList;
-    syncBadge.innerHTML = `<span class="sync-dot"></span>Live Sync`;
-    renderFoldersAndGrid();
-  }
-
-  function subscribeRealtime() {
-    if (!sb || realtimeChannel) return;
-    realtimeChannel = sb.channel("shared-gallery-live").on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: "shared_gallery", filter: `vault_id=eq.${vaultId}` },
-      async (payload) => {
-        if (isLocked) return;
-        if (payload.eventType === "INSERT" && payload.new) {
-          const row = payload.new;
-          if (allCloudItems.some((x) => x.id === row.id)) return;
-          const kind = getMediaKind(row.mime_type, row.file_name);
-          let url = null;
-          if (kind === "photo") { try { url = await downloadAndDecryptRow(row); } catch { return; } }
-          allCloudItems.push({ ...row, kind, url });
-          renderFoldersAndGrid(); showToast("New file synced!");
-        } else if (payload.eventType === "DELETE" && payload.old) {
-          const idx = allCloudItems.findIndex((x) => x.id === payload.old.id);
-          if (idx !== -1) {
-            if (allCloudItems[idx].url) URL.revokeObjectURL(allCloudItems[idx].url);
-            allCloudItems.splice(idx, 1); renderFoldersAndGrid();
-          }
-        }
-      }
-    ).subscribe();
-  }
-
-  async function uploadFiles(fileList, forcedKind = null) {
-    if (isLocked || !sb) return;
-    const files = Array.from(fileList); if (!files.length) return;
-    const folderName = uploadFolderSelect.value || "Shared Gallery";
-    uploadPanel.classList.add("show");
-    let uploaded = 0;
-
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      if (file.size > MAX_CLOUD_FILE_BYTES) { showToast(`${file.name} exceeds 48 MB limit`); continue; }
-      const kind = forcedKind || getMediaKind(file.type, file.name);
-      const pct = Math.round((i / files.length) * 100);
-      upLabel.textContent = `Uploading ${i + 1} of ${files.length}...`;
-      upPct.textContent = `${pct}%`; upFill.style.width = `${pct}%`;
-
-      try {
-        const { ivHex, cipherBlob, mime, size } = await encryptMediaFile(file, kind);
-        const path = `${vaultId}/${crypto.randomUUID()}.bin`;
-        const { error: upErr } = await sb.storage.from(BUCKET_NAME).upload(path, cipherBlob, { contentType: "application/octet-stream", upsert: false });
-        if (upErr) throw upErr;
-
-        const cleanName = file.name && file.name !== "image.png" ? file.name : `${kind}_${Date.now()}`;
-        const { data: inserted, error: dbErr } = await sb.from("shared_gallery").insert([{
-          vault_id: vaultId, folder_name: folderName, storage_path: path, iv_hex: ivHex, file_name: cleanName, mime_type: mime, file_size: size
-        }]).select().single();
-        if (dbErr) throw dbErr;
-
-        if (inserted && !allCloudItems.some((x) => x.id === inserted.id)) {
-          let url = null;
-          if (kind === "photo") {
-            const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: hexToBytes(ivHex) }, sessionKey, await cipherBlob.arrayBuffer());
-            url = URL.createObjectURL(new Blob([plainBuf], { type: mime }));
-          }
-          allCloudItems.push({ ...inserted, kind, url });
-        }
-        uploaded++;
-      } catch (err) { showToast("Upload failed: " + (err.message || "Error")); }
-    }
-    upPct.textContent = "100%"; upFill.style.width = "100%";
-    setTimeout(() => { uploadPanel.classList.remove("show"); upFill.style.width = "0%"; }, 600);
-    renderFoldersAndGrid();
-    if (uploaded) showToast(`Uploaded ${uploaded} file(s) to "${folderName}"`);
-  }
-
-  async function ensureDecryptedUrl(item) {
-    if (item.url) return item.url;
-    item.url = await downloadAndDecryptRow(item);
-    return item.url;
-  }
-
-  async function triggerDownload(item) {
-    if (!item) return;
-    try {
-      if (!item.url) showToast(`Decrypting ${item.file_name}...`);
-      const u = await ensureDecryptedUrl(item);
-      const a = document.createElement("a"); a.href = u; a.download = item.file_name || "file"; a.click();
-    } catch (err) { showToast("Download failed: " + (err.message || "Error")); }
-  }
-
-  downloadAllBtn.addEventListener("click", async () => {
-    if (!filteredItems.length) { showToast("No files to download"); return; }
-    showToast(`Downloading ${filteredItems.length} file(s)...`);
-    for (let i = 0; i < filteredItems.length; i++) {
-      await triggerDownload(filteredItems[i]);
-      if (i < filteredItems.length - 1) await new Promise((r) => setTimeout(r, 300));
-    }
-  });
-
-  async function deleteCloudItem(item) {
-    if (!sb || isLocked || !confirm(`Delete "${item.file_name}" for all devices?`)) return;
-    await sb.storage.from(BUCKET_NAME).remove([item.storage_path]);
-    const { error } = await sb.from("shared_gallery").delete().eq("id", item.id);
-    if (error) { showToast("Delete error: " + error.message); return; }
-    const idx = allCloudItems.findIndex((x) => x.id === item.id);
-    if (idx !== -1) { if (allCloudItems[idx].url) URL.revokeObjectURL(allCloudItems[idx].url); allCloudItems.splice(idx, 1); }
-    renderFoldersAndGrid(); showToast("Deleted");
-  }
-
-  function renderFoldersAndGrid() {
-    const dynamicFolders = new Set(["Shared Gallery", "Family & Friends", "Trips", "Important"]);
-    allCloudItems.forEach((x) => { if (x.folder_name) dynamicFolders.add(x.folder_name); });
-
-    const curTarget = uploadFolderSelect.value || "Shared Gallery";
-    uploadFolderSelect.innerHTML = "";
-    dynamicFolders.forEach((f) => {
-      const opt = document.createElement("option");
-      opt.value = f; opt.textContent = `Save to: ${f}`;
-      if (f === curTarget) opt.selected = true;
-      uploadFolderSelect.appendChild(opt);
-    });
-
-    folderTabsEl.innerHTML = "";
-    const tabNames = ["ALL", ...Array.from(dynamicFolders)];
-    if (!tabNames.includes(activeFolderFilter)) activeFolderFilter = "ALL";
-    tabNames.forEach((name) => {
-      const btn = document.createElement("button");
-      btn.type = "button"; btn.className = `folder-tab ${activeFolderFilter === name ? "active" : ""}`;
-      btn.textContent = name === "ALL" ? "All Items" : name;
-      btn.addEventListener("click", () => { activeFolderFilter = name; renderFoldersAndGrid(); });
-      folderTabsEl.appendChild(btn);
-    });
-
-    const q = searchInput.value.trim().toLowerCase();
-    filteredItems = activeFolderFilter === "ALL" ? allCloudItems : allCloudItems.filter((x) => x.folder_name === activeFolderFilter);
-    if (q) filteredItems = filteredItems.filter((x) => (x.file_name || "").toLowerCase().includes(q));
-
-    photoCountEl.textContent = `${filteredItems.length} ${filteredItems.length === 1 ? "item" : "items"}`;
-    photoGridWrap.innerHTML = "";
-
-    if (!filteredItems.length) {
-      const empty = document.createElement("div"); empty.className = "empty-state";
-      empty.textContent = isSupabaseConfigured() ? "No files here yet. Upload from any device!" : "Configure Supabase keys in app.js.";
-      photoGridWrap.appendChild(empty); return;
-    }
-
-    const grid = document.createElement("div"); grid.className = "photo-grid";
-    filteredItems.forEach((item, idx) => {
-      const card = document.createElement("div"); card.className = "photo-card";
-      const wrap = document.createElement("div"); wrap.className = "thumb-wrap";
-      wrap.addEventListener("click", () => openLightbox(idx));
-
-      if (item.kind === "photo" && item.url) {
-        const img = document.createElement("img"); img.src = item.url; img.alt = item.file_name || ""; img.loading = "lazy"; wrap.appendChild(img);
-      } else {
-        const tile = document.createElement("div"); tile.className = "media-tile";
-        tile.innerHTML = item.kind === "video" ? "🎬<span>VIDEO • PLAY</span>" : "🎵<span>AUDIO • PLAY</span>";
-        wrap.appendChild(tile);
-      }
-      const seq = document.createElement("span"); seq.className = "seq-badge"; seq.textContent = `#${idx + 1}`;
-      const tp = document.createElement("span"); tp.className = "type-badge"; tp.textContent = item.kind;
-      wrap.append(seq, tp);
-
-      const body = document.createElement("div"); body.className = "card-body";
-      const nm = document.createElement("div"); nm.className = "card-name"; nm.textContent = item.file_name || "File";
-      const mt = document.createElement("div"); mt.className = "card-meta"; mt.textContent = `${item.folder_name} • ${new Date(item.created_at).toLocaleDateString()}`;
-      const act = document.createElement("div"); act.className = "card-actions";
-      const dl = document.createElement("button"); dl.type = "button"; dl.className = "c-btn"; dl.textContent = "⬇ Download";
-      dl.addEventListener("click", (e) => { e.stopPropagation(); triggerDownload(item); });
-      const rm = document.createElement("button"); rm.type = "button"; rm.className = "c-btn danger"; rm.textContent = "Delete";
-      rm.addEventListener("click", (e) => { e.stopPropagation(); deleteCloudItem(item); });
-      act.append(dl, rm); body.append(nm, mt, act); card.append(wrap, body); grid.appendChild(card);
-    });
-    photoGridWrap.appendChild(grid);
-  }
-
-  function openLightbox(idx) {
-    if (!filteredItems.length) return;
-    lbIndex = idx; lightbox.classList.remove("hidden"); lightbox.setAttribute("aria-hidden", "false");
-    renderLightbox();
-  }
-  function stopPlayers() {
-    lbVideo.pause(); lbVideo.removeAttribute("src"); lbVideo.load();
-    lbAudio.pause(); lbAudio.removeAttribute("src"); lbAudio.load();
-  }
-  function closeLightbox() {
-    if (autoplayTimer) { clearInterval(autoplayTimer); autoplayTimer = null; }
-    lbAutoplay.textContent = "▶ Auto Loop"; stopPlayers();
-    lbImg.classList.add("hidden"); lbVideo.classList.add("hidden"); lbAudioBox.classList.add("hidden");
-    lbImg.removeAttribute("src"); lightbox.classList.add("hidden"); lightbox.setAttribute("aria-hidden", "true");
-  }
-  async function renderLightbox() {
-    const item = filteredItems[lbIndex]; if (!item) return;
-    stopPlayers(); lbImg.classList.add("hidden"); lbVideo.classList.add("hidden"); lbAudioBox.classList.add("hidden");
-    lbCounter.textContent = `${lbIndex + 1} / ${filteredItems.length}`; lbFilename.textContent = item.file_name || "";
-    const multi = filteredItems.length > 1;
-    lbPrev.style.display = multi ? "block" : "none"; lbNext.style.display = multi ? "block" : "none";
-    lbAutoplay.style.display = item.kind === "photo" ? "inline-flex" : "none";
-
-    if (item.kind === "photo") {
-      const u = await ensureDecryptedUrl(item);
-      if (filteredItems[lbIndex]?.id !== item.id || lightbox.classList.contains("hidden")) return;
-      lbImg.src = u; lbImg.classList.remove("hidden");
-    } else if (item.kind === "video") {
-      lbFilename.textContent = `${item.file_name} (Loading...)`;
-      const u = await ensureDecryptedUrl(item);
-      if (filteredItems[lbIndex]?.id !== item.id || lightbox.classList.contains("hidden")) return;
-      lbFilename.textContent = item.file_name; lbVideo.src = u; lbVideo.classList.remove("hidden"); lbVideo.play().catch(() => {});
-    } else {
-      lbAudioTitle.textContent = `${item.file_name} (Loading...)`; lbAudioBox.classList.remove("hidden");
-      const u = await ensureDecryptedUrl(item);
-      if (filteredItems[lbIndex]?.id !== item.id || lightbox.classList.contains("hidden")) return;
-      lbAudioTitle.textContent = item.file_name; lbAudio.src = u; lbAudio.play().catch(() => {});
-    }
-  }
-  function stepLightbox(d) { if (filteredItems.length > 1) { lbIndex = (lbIndex + d + filteredItems.length) % filteredItems.length; renderLightbox(); } }
-
-  lbAutoplay.addEventListener("click", () => {
-    if (autoplayTimer) { clearInterval(autoplayTimer); autoplayTimer = null; lbAutoplay.textContent = "▶ Auto Loop"; }
-    else { lbAutoplay.textContent = "❚❚ Pause"; autoplayTimer = setInterval(() => stepLightbox(1), 2600); }
-  });
-  lbDownload.addEventListener("click", () => { if (filteredItems[lbIndex]) triggerDownload(filteredItems[lbIndex]); });
-  lbClose.addEventListener("click", closeLightbox);
-  lbPrev.addEventListener("click", () => stepLightbox(-1));
-  lbNext.addEventListener("click", () => stepLightbox(1));
-  lbStage.addEventListener("click", (e) => { if (e.target === lbStage) closeLightbox(); });
-
-  function lockAndHide() {
-    isLocked = true; closeLightbox();
-    if (realtimeChannel && sb) { sb.removeChannel(realtimeChannel); realtimeChannel = null; }
-    sessionKey = null; vaultId = null;
-    for (const item of allCloudItems) if (item.url) URL.revokeObjectURL(item.url);
-    allCloudItems = []; filteredItems = []; photoGridWrap.innerHTML = ""; passphraseInput.value = "";
-    galleryView.classList.add("hidden"); galleryView.setAttribute("aria-hidden", "true");
-    decoyView.classList.remove("hidden"); topHeader.classList.remove("hidden");
-    pageDotsWrap.classList.remove("hidden"); weatherCanvas.classList.remove("hidden");
-    if (sunnyOrb) sunnyOrb.classList.remove("hidden");
-    startClock(); requestAnimationFrame(renderWeatherLoop);
-    decoyView.scrollTo({ top: 0 });
-  }
-  lockBtn.addEventListener("click", lockAndHide);
-
-  addPhotoBtn.addEventListener("click", () => photoInput.click());
-  addVideoBtn.addEventListener("click", () => videoInput.click());
-  addAudioBtn.addEventListener("click", () => audioInput.click());
-  photoInput.addEventListener("change", async () => { if (photoInput.files.length) await uploadFiles(photoInput.files, "photo"); photoInput.value = ""; });
-  videoInput.addEventListener("change", async () => { if (videoInput.files.length) await uploadFiles(videoInput.files, "video"); videoInput.value = ""; });
-  audioInput.addEventListener("change", async () => { if (audioInput.files.length) await uploadFiles(audioInput.files, "audio"); audioInput.value = ""; });
-
-  newFolderBtn.addEventListener("click", () => {
-    const name = prompt("Enter new shared folder name:");
-    if (!name || !name.trim()) return;
-    const clean = name.trim();
-    const opt = document.createElement("option"); opt.value = clean; opt.textContent = `Save to: ${clean}`;
-    uploadFolderSelect.appendChild(opt); uploadFolderSelect.value = clean; activeFolderFilter = clean;
-    renderFoldersAndGrid();
-  });
-
-  window.addEventListener("dragover", (e) => { if (!isLocked) e.preventDefault(); });
-  window.addEventListener("drop", async (e) => {
-    if (isLocked) return;
-    e.preventDefault();
-    if (e.dataTransfer?.files?.length) await uploadFiles(e.dataTransfer.files);
-  });
-
-  document.addEventListener("paste", async (e) => {
-    if (isLocked || (e.target && e.target.matches("input, select, textarea"))) return;
-    const cd = e.clipboardData; if (!cd) return;
-    const files = [];
-    if (cd.items) for (const it of cd.items) if (it.kind === "file") { const f = it.getAsFile(); if (f) files.push(f); }
-    if (!files.length && cd.files?.length) for (const f of cd.files) files.push(f);
-    if (files.length) { e.preventDefault(); await uploadFiles(files); }
-  });
-
-  searchInput.addEventListener("input", () => renderFoldersAndGrid());
-  refreshBtn.addEventListener("click", () => syncFromCloud());
-  document.addEventListener("visibilitychange", () => { if (!isLocked && document.visibilityState === "visible") syncFromCloud(); });
-
-  let touchX = 0;
-  lightbox.addEventListener("touchstart", (e) => { if (e.touches.length === 1) touchX = e.touches[0].clientX; }, { passive: true });
-  lightbox.addEventListener("touchend", (e) => {
-    if (e.changedTouches.length === 1) {
-      const dx = e.changedTouches[0].clientX - touchX;
-      if (Math.abs(dx) > 55) stepLightbox(dx < 0 ? 1 : -1);
-    }
-  }, { passive: true });
-
-  function showToast(msg) {
-    const el = document.createElement("div"); el.className = "toast"; el.textContent = msg;
-    toastStack.appendChild(el); setTimeout(() => el.remove(), 2600);
-  }
-})();
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0
