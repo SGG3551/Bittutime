@@ -1,0 +1,884 @@
+// =========================================================================
+// 1. SUPABASE CONFIGURATION & FIXED PASSWORD HASH (3551):
+// =========================================================================
+const SUPABASE_URL = "https://ynutnrpcleetfeizmneo.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_pYgVSZav5LqForKOuR2v_w_48Qzri32";
+const BUCKET_NAME = "shared-gallery";
+
+const PASSWORD_SALT = "stealth_vault_2026:";
+const FIXED_PASSWORD_HASH = "12c528a98cfdaa8507005e87dab5f15b5fea54aa3034b8e4103d4b4fa2f10d68"; // 3551
+const PBKDF2_ITERATIONS = 150000;
+const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
+const DEFAULT_WHITE_MERCEDES =
+  "https://images.unsplash.com/photo-1627018549036-9e88bf289218?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D";
+
+(() => {
+  const sggLogo = document.getElementById("sgg-logo");
+  const pageDotsWrap = document.getElementById("page-dots");
+  const pageDots = Array.from(document.querySelectorAll(".p-dot"));
+  const decoyView = document.getElementById("decoy-view");
+  const row1Track = document.getElementById("row1-track");
+  const vSections = Array.from(document.querySelectorAll(".v-section"));
+  const slides = Array.from(document.querySelectorAll(".bg-slide"));
+  const slideDots = Array.from(document.querySelectorAll(".slide-dot"));
+
+  const clockTimeEl = document.getElementById("clock-time");
+  const clockAmpmEl = document.getElementById("clock-ampm");
+  const clockMsEl = document.getElementById("clock-ms");
+  const clockDateEl = document.getElementById("clock-date");
+  const cornerTrigger = document.getElementById("corner-trigger");
+
+  // White Mercedes (Left of Page 1)
+  const p2ActiveImg = document.getElementById("p2-active-img");
+  const p2PrevBtn = document.getElementById("p2-prev-photo");
+  const p2NextBtn = document.getElementById("p2-next-photo");
+  const p2Dots = document.getElementById("p2-dots");
+  const p2FileInput = document.getElementById("p2-file-input");
+  const p2ClearBtn = document.getElementById("p2-clear-btn");
+
+  // Unlock Modal & Cloud Drive
+  const unlockModal = document.getElementById("unlock-modal");
+  const unlockClose = document.getElementById("unlock-close");
+  const unlockForm = document.getElementById("unlock-form");
+  const passphraseInput = document.getElementById("passphrase-input");
+  const unlockBtn = document.getElementById("unlock-btn");
+  const unlockEnvNote = document.getElementById("unlock-env-note");
+
+  const galleryView = document.getElementById("gallery-view");
+  const setupBanner = document.getElementById("setup-banner");
+  const syncBadge = document.getElementById("sync-badge");
+  const searchInput = document.getElementById("search-input");
+  const refreshBtn = document.getElementById("refresh-btn");
+  const downloadAllBtn = document.getElementById("download-all-btn");
+  const lockBtn = document.getElementById("lock-btn");
+
+  const photoInput = document.getElementById("photo-input");
+  const videoInput = document.getElementById("video-input");
+  const audioInput = document.getElementById("audio-input");
+  const addPhotoBtn = document.getElementById("add-photo-btn");
+  const addVideoBtn = document.getElementById("add-video-btn");
+  const addAudioBtn = document.getElementById("add-audio-btn");
+  const uploadFolderSelect = document.getElementById("upload-folder-select");
+  const newFolderBtn = document.getElementById("new-folder-btn");
+  const folderTabsEl = document.getElementById("folder-tabs");
+  const photoCountEl = document.getElementById("photo-count");
+  const photoGridWrap = document.getElementById("photo-grid-wrap");
+
+  const lightbox = document.getElementById("lightbox");
+  const lbStage = document.getElementById("lb-stage");
+  const lbCounter = document.getElementById("lb-counter");
+  const lbFilename = document.getElementById("lb-filename");
+  const lbAutoplay = document.getElementById("lb-autoplay");
+  const lbDownload = document.getElementById("lb-download");
+  const lbClose = document.getElementById("lb-close");
+  const lbPrev = document.getElementById("lb-prev");
+  const lbNext = document.getElementById("lb-next");
+  const lbImg = document.getElementById("lb-img");
+  const lbVideo = document.getElementById("lb-video");
+  const lbAudioBox = document.getElementById("lb-audio-box");
+  const lbAudioTitle = document.getElementById("lb-audio-title");
+  const lbAudio = document.getElementById("lb-audio");
+
+  const uploadPanel = document.getElementById("upload-panel");
+  const upLabel = document.getElementById("up-label");
+  const upPct = document.getElementById("up-pct");
+  const upFill = document.getElementById("up-fill");
+  const toastStack = document.getElementById("toast-stack");
+
+  let isLocked = true;
+  let sb = null, vaultId = null, sessionKey = null, realtimeChannel = null;
+  let allCloudItems = [], filteredItems = [], activeFolderFilter = "ALL";
+  let lbIndex = 0, autoplayTimer = null, lastTapTime = 0;
+  let currentSlide = 0, slideTimer = null, clockRaf = null;
+
+  // =========================================================================
+  // A. LAND ON BLACK MERCEDES (INDEX 1 OF ROW 1) + CLOCK + TRANSFORMERS EMBLEM
+  // =========================================================================
+  function jumpToRow1BlackMercedes() {
+    const prev = row1Track.style.scrollBehavior;
+    row1Track.style.scrollBehavior = "auto";
+    row1Track.scrollLeft = row1Track.clientWidth; // Panel 1 = Black Mercedes
+    row1Track.style.scrollBehavior = prev;
+  }
+  jumpToRow1BlackMercedes();
+  window.addEventListener("load", jumpToRow1BlackMercedes);
+
+  function setSlide(idx) {
+    currentSlide = idx % slides.length;
+    slides.forEach((el, i) => el.classList.toggle("active", i === currentSlide));
+    slideDots.forEach((d, i) => d.classList.toggle("active", i === currentSlide));
+  }
+  function startSlideshow() {
+    stopSlideshow();
+    slideTimer = setInterval(() => { if (isLocked) setSlide((currentSlide + 1) % slides.length); }, 6000);
+  }
+  function stopSlideshow() {
+    if (slideTimer) { clearInterval(slideTimer); slideTimer = null; }
+  }
+  slideDots.forEach((d) => d.addEventListener("click", () => { setSlide(Number(d.dataset.slide) || 0); startSlideshow(); }));
+
+  function tickClock() {
+    if (!isLocked) { clockRaf = null; return; }
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, "0");
+    const m = String(now.getMinutes()).padStart(2, "0");
+    const s = String(now.getSeconds()).padStart(2, "0");
+    const ms = "." + String(now.getMilliseconds()).padStart(3, "0");
+    const ampm = now.getHours() >= 12 ? "PM" : "AM";
+
+    clockTimeEl.textContent = `${h}:${m}:${s}`;
+    clockAmpmEl.textContent = ampm;
+    clockMsEl.textContent = ms;
+    clockDateEl.textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+
+    clockRaf = requestAnimationFrame(tickClock);
+  }
+  function startClock() { if (!clockRaf) clockRaf = requestAnimationFrame(tickClock); }
+  function stopClock() { if (clockRaf) { cancelAnimationFrame(clockRaf); clockRaf = null; } }
+  startClock();
+  startSlideshow();
+
+  cornerTrigger.addEventListener("click", (e) => {
+    e.preventDefault();
+    cornerTrigger.classList.remove("tf-animating");
+    void cornerTrigger.offsetWidth;
+    cornerTrigger.classList.add("tf-animating");
+
+    const now = Date.now();
+    if (lastTapTime !== 0 && now - lastTapTime <= 1000) {
+      lastTapTime = 0;
+      passphraseInput.value = "";
+      unlockEnvNote.style.display = "none";
+      unlockModal.classList.remove("hidden");
+      unlockModal.setAttribute("aria-hidden", "false");
+      requestAnimationFrame(() => passphraseInput.focus());
+    } else {
+      lastTapTime = now;
+    }
+  });
+
+  // =========================================================================
+  // B. 2D NAVIGATION, HORIZONTAL ARROWS & SAVED BLANK PAGES
+  // =========================================================================
+  pageDots.forEach((dot) => {
+    dot.addEventListener("click", () => {
+      const idx = Number(dot.dataset.page) || 0;
+      vSections[idx]?.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+
+  decoyView.addEventListener("scroll", () => {
+    const idx = Math.round(decoyView.scrollTop / window.innerHeight);
+    pageDots.forEach((d, i) => d.classList.toggle("active", i === idx));
+  }, { passive: true });
+
+  document.querySelectorAll(".h-arrow").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const track = document.getElementById(btn.dataset.scrollTarget);
+      if (!track) return;
+      const dir = Number(btn.dataset.dir) || 1;
+      track.scrollBy({ left: dir * track.clientWidth, behavior: "smooth" });
+    });
+  });
+
+  // Allow Shift + Mouse Wheel to scroll horizontal tracks easily on desktop
+  document.querySelectorAll(".h-snap-track").forEach((track) => {
+    track.addEventListener("wheel", (e) => {
+      if (e.shiftKey && Math.abs(e.deltaY) > 0) {
+        e.preventDefault();
+        track.scrollBy({ left: e.deltaY > 0 ? track.clientWidth : -track.clientWidth, behavior: "smooth" });
+      }
+    }, { passive: false });
+  });
+
+  document.querySelectorAll("[data-note-key]").forEach((el) => {
+    const key = "sgg_blank_" + el.dataset.noteKey;
+    const saved = localStorage.getItem(key);
+    if (saved) el.textContent = saved;
+    el.addEventListener("input", () => localStorage.setItem(key, el.textContent));
+  });
+
+  // =========================================================================
+  // C. WHITE MERCEDES UPLOADER (LEFT OF PAGE 1 — CLEAN PHOTO, ZERO BADGES)
+  // =========================================================================
+  const P2_DB = "SGG_White_Mercedes_DB";
+  let whiteUrls = [];
+  let whiteDisplayList = [DEFAULT_WHITE_MERCEDES];
+  let whiteIdx = 0;
+
+  function openP2DB() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(P2_DB, 1);
+      req.onupgradeneeded = (e) => e.target.result.createObjectStore("imgs", { keyPath: "id", autoIncrement: true });
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  function showWhitePhoto(index) {
+    whiteIdx = (index + whiteDisplayList.length) % whiteDisplayList.length;
+    p2ActiveImg.src = whiteDisplayList[whiteIdx];
+    Array.from(p2Dots.children).forEach((d, i) => d.classList.toggle("active", i === whiteIdx));
+  }
+
+  async function loadWhitePhotos() {
+    whiteUrls.forEach((u) => URL.revokeObjectURL(u));
+    whiteUrls = [];
+    let custom = [];
+    try {
+      const idb = await openP2DB();
+      const recs = await new Promise((res) => {
+        const r = idb.transaction("imgs", "readonly").objectStore("imgs").getAll();
+        r.onsuccess = () => res(r.result || []);
+        r.onerror = () => res([]);
+      });
+      custom = recs.map((r) => { const u = URL.createObjectURL(r.blob); whiteUrls.push(u); return u; });
+    } catch {}
+
+    whiteDisplayList = custom.length ? custom : [DEFAULT_WHITE_MERCEDES];
+    p2ClearBtn.classList.toggle("hidden", custom.length === 0);
+    const multi = whiteDisplayList.length > 1;
+    p2PrevBtn.classList.toggle("hidden", !multi);
+    p2NextBtn.classList.toggle("hidden", !multi);
+
+    p2Dots.innerHTML = "";
+    whiteDisplayList.forEach((_, i) => {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = `slide-dot ${i === 0 ? "active" : ""}`;
+      dot.addEventListener("click", () => showWhitePhoto(i));
+      p2Dots.appendChild(dot);
+    });
+    showWhitePhoto(custom.length ? custom.length - 1 : 0);
+  }
+
+  p2PrevBtn.addEventListener("click", () => showWhitePhoto(whiteIdx - 1));
+  p2NextBtn.addEventListener("click", () => showWhitePhoto(whiteIdx + 1));
+
+  p2FileInput.addEventListener("change", async () => {
+    const files = Array.from(p2FileInput.files).filter((f) => f.type.startsWith("image/"));
+    p2FileInput.value = "";
+    if (!files.length) return;
+    try {
+      const idb = await openP2DB();
+      const tx = idb.transaction("imgs", "readwrite");
+      const st = tx.objectStore("imgs");
+      for (const f of files) st.add({ blob: f });
+      await new Promise((res) => { tx.oncomplete = res; });
+      await loadWhitePhotos();
+    } catch {}
+  });
+
+  p2ClearBtn.addEventListener("click", async () => {
+    try {
+      const idb = await openP2DB();
+      const tx = idb.transaction("imgs", "readwrite");
+      tx.objectStore("imgs").clear();
+      await new Promise((res) => { tx.oncomplete = res; });
+      await loadWhitePhotos();
+    } catch {}
+  });
+  loadWhitePhotos();
+
+  // =========================================================================
+  // D. PAGE 3 TOOLS: CALCULATOR, COMPASS, TIMER, WEATHER
+  // =========================================================================
+  const calcExprEl = document.getElementById("calc-expr");
+  const calcResEl = document.getElementById("calc-res");
+  let calcStr = "";
+
+  function evalCalc(expr) {
+    const clean = expr.replace(/[^0-9+\-*/.%()]/g, "");
+    if (!clean) return "0";
+    try {
+      const val = Function(`"use strict"; return (${clean});`)();
+      if (typeof val === "number" && isFinite(val)) return String(Number(val.toPrecision(10)));
+      return "Error";
+    } catch { return "Error"; }
+  }
+  document.querySelectorAll(".ck").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.k;
+      if (k === "C") { calcStr = ""; calcExprEl.textContent = "0"; calcResEl.textContent = "0"; }
+      else if (k === "BS") { calcStr = calcStr.slice(0, -1); calcExprEl.textContent = calcStr || "0"; }
+      else if (k === "=") {
+        const res = evalCalc(calcStr);
+        calcResEl.textContent = res;
+        if (res !== "Error") calcStr = res;
+      } else { calcStr += k; calcExprEl.textContent = calcStr; }
+    });
+  });
+
+  const compassNeedle = document.getElementById("compass-needle");
+  const compassReadout = document.getElementById("compass-readout");
+  const compassSlider = document.getElementById("compass-slider");
+  const compassSensorBtn = document.getElementById("compass-sensor-btn");
+
+  function setCompassHeading(deg) {
+    const d = Math.round(((deg % 360) + 360) % 360);
+    const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    compassNeedle.style.transform = `rotate(${d}deg)`;
+    compassReadout.textContent = `${d}° ${dirs[Math.round(d / 45) % 8]}`;
+    compassSlider.value = d;
+  }
+  compassSlider.addEventListener("input", () => setCompassHeading(Number(compassSlider.value)));
+  function handleOrientation(e) {
+    const heading = typeof e.webkitCompassHeading === "number"
+      ? e.webkitCompassHeading
+      : (typeof e.alpha === "number" ? 360 - e.alpha : null);
+    if (heading !== null) setCompassHeading(heading);
+  }
+  compassSensorBtn.addEventListener("click", async () => {
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+      try {
+        const perm = await DeviceOrientationEvent.requestPermission();
+        if (perm === "granted") window.addEventListener("deviceorientation", handleOrientation, true);
+      } catch {}
+    } else if ("ondeviceorientationabsolute" in window) {
+      window.addEventListener("deviceorientationabsolute", handleOrientation, true);
+    } else {
+      window.addEventListener("deviceorientation", handleOrientation, true);
+    }
+    showToast("Compass sensor active (or use slider)");
+  });
+  if ("ondeviceorientation" in window && typeof DeviceOrientationEvent?.requestPermission !== "function") {
+    window.addEventListener("deviceorientation", handleOrientation, true);
+  }
+
+  const timerDisplay = document.getElementById("timer-display");
+  const timerMinInp = document.getElementById("timer-min");
+  const timerSecInp = document.getElementById("timer-sec");
+  const timerStartBtn = document.getElementById("timer-start");
+  const timerResetBtn = document.getElementById("timer-reset");
+  let timerRem = 300, timerInterval = null;
+
+  function renderTimer() {
+    timerDisplay.textContent = `${String(Math.floor(timerRem / 60)).padStart(2, "0")}:${String(timerRem % 60).padStart(2, "0")}`;
+  }
+  function beepChime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = "sine"; osc.frequency.value = 880;
+      g.gain.setValueAtTime(0.18, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.55);
+    } catch {}
+  }
+  document.querySelectorAll(".timer-presets [data-sec]").forEach((b) => {
+    b.addEventListener("click", () => {
+      clearInterval(timerInterval); timerInterval = null; timerStartBtn.textContent = "Start";
+      timerRem = Number(b.dataset.sec) || 60;
+      timerMinInp.value = Math.floor(timerRem / 60); timerSecInp.value = timerRem % 60;
+      renderTimer();
+    });
+  });
+  [timerMinInp, timerSecInp].forEach((inp) => inp.addEventListener("change", () => {
+    if (timerInterval) return;
+    timerRem = Math.max(0, (Number(timerMinInp.value) || 0) * 60 + Math.min(59, Number(timerSecInp.value) || 0));
+    renderTimer();
+  }));
+  timerStartBtn.addEventListener("click", () => {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; timerStartBtn.textContent = "Start"; return; }
+    if (timerRem <= 0) timerRem = Math.max(1, (Number(timerMinInp.value) || 0) * 60 + (Number(timerSecInp.value) || 0));
+    timerStartBtn.textContent = "Pause";
+    timerInterval = setInterval(() => {
+      timerRem--; renderTimer();
+      if (timerRem <= 0) { clearInterval(timerInterval); timerInterval = null; timerStartBtn.textContent = "Start"; beepChime(); showToast("Timer finished!"); }
+    }, 1000);
+  });
+  timerResetBtn.addEventListener("click", () => {
+    clearInterval(timerInterval); timerInterval = null; timerStartBtn.textContent = "Start";
+    timerRem = (Number(timerMinInp.value) || 0) * 60 + (Number(timerSecInp.value) || 0);
+    renderTimer();
+  });
+
+  const weatherForm = document.getElementById("weather-form");
+  const weatherCityInp = document.getElementById("weather-city-input");
+  const weatherLocBtn = document.getElementById("weather-loc-btn");
+  const weatherTempEl = document.getElementById("weather-temp");
+  const weatherDescEl = document.getElementById("weather-desc");
+  const weatherMetaEl = document.getElementById("weather-meta");
+
+  function wmoText(c) {
+    if (c === 0) return "Clear Sky";
+    if (c <= 3) return "Partly Cloudy";
+    if (c <= 48) return "Foggy";
+    if (c <= 67) return "Rain";
+    if (c <= 77) return "Snow";
+    if (c <= 82) return "Showers";
+    return "Thunderstorm";
+  }
+  async function fetchWeatherCoords(lat, lon, label) {
+    try {
+      weatherDescEl.textContent = "Loading...";
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto`);
+      const d = await r.json(); const cur = d.current;
+      weatherTempEl.textContent = `${Math.round(cur.temperature_2m)}°C`;
+      weatherDescEl.textContent = `${label} • ${wmoText(cur.weather_code)}`;
+      weatherMetaEl.textContent = `Wind: ${cur.wind_speed_10m} km/h • Humidity: ${cur.relative_humidity_2m}%`;
+    } catch { weatherDescEl.textContent = "Weather unavailable offline"; }
+  }
+  weatherForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const city = weatherCityInp.value.trim(); if (!city) return;
+    try {
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`);
+      const d = await r.json();
+      if (!d.results?.length) { weatherDescEl.textContent = "City not found"; return; }
+      fetchWeatherCoords(d.results[0].latitude, d.results[0].longitude, d.results[0].name);
+    } catch { weatherDescEl.textContent = "Search failed"; }
+  });
+  weatherLocBtn.addEventListener("click", () => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => fetchWeatherCoords(pos.coords.latitude, pos.coords.longitude, "My Location"),
+      () => fetchWeatherCoords(17.385, 78.4867, "Hyderabad")
+    );
+  });
+  fetchWeatherCoords(17.385, 78.4867, "Hyderabad");
+
+  // =========================================================================
+  // E. UNLOCK MODAL, SUPABASE CLOUD DRIVE & VIEWER (PASSWORD: 3551)
+  // =========================================================================
+  function closeUnlockModal() {
+    passphraseInput.value = ""; unlockEnvNote.style.display = "none";
+    unlockModal.classList.add("hidden"); unlockModal.setAttribute("aria-hidden", "true");
+  }
+  unlockClose.addEventListener("click", closeUnlockModal);
+  unlockModal.addEventListener("click", (e) => { if (e.target === unlockModal) closeUnlockModal(); });
+
+  function shakeInput() {
+    passphraseInput.value = ""; passphraseInput.classList.remove("shake");
+    void passphraseInput.offsetWidth; passphraseInput.classList.add("shake"); passphraseInput.focus();
+  }
+  passphraseInput.addEventListener("animationend", () => passphraseInput.classList.remove("shake"));
+
+  async function sha256Hex(text) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  async function deriveSessionKey(password) {
+    const enc = new TextEncoder();
+    const km = await crypto.subtle.importKey("raw", enc.encode(password), { name: "PBKDF2" }, false, ["deriveKey"]);
+    return crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: enc.encode("shared_cloud_gallery_aes_salt_2026"), iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+      km, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+    );
+  }
+  function bytesToHex(bytes) { return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join(""); }
+  function hexToBytes(hex) {
+    const out = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+    return out;
+  }
+  function getMediaKind(mime, name) {
+    const t = (mime || "").toLowerCase(), n = (name || "").toLowerCase();
+    if (t.startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp|svg|avif)$/.test(n)) return "photo";
+    if (t.startsWith("video/") || /\.(mp4|webm|mov|mkv|avi|m4v)$/.test(n)) return "video";
+    if (t.startsWith("audio/") || /\.(mp3|wav|m4a|ogg|aac|flac|opus)$/.test(n)) return "audio";
+    return "photo";
+  }
+
+  async function prepareBytes(file, kind) {
+    if (kind !== "photo" || file.type === "image/gif" || file.size <= 3 * 1024 * 1024) {
+      return { bytes: await file.arrayBuffer(), mime: file.type || "application/octet-stream" };
+    }
+    return new Promise((resolve) => {
+      const u = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(u);
+        const maxD = 2048; let { width, height } = img;
+        if (width <= maxD && height <= maxD && file.size <= 4 * 1024 * 1024) {
+          file.arrayBuffer().then((b) => resolve({ bytes: b, mime: file.type || "image/jpeg" })); return;
+        }
+        if (width > height && width > maxD) { height = Math.round((height * maxD) / width); width = maxD; }
+        else if (height > maxD) { width = Math.round((width * maxD) / height); height = maxD; }
+        const c = document.createElement("canvas"); c.width = width; c.height = height;
+        c.getContext("2d").drawImage(img, 0, 0, width, height);
+        c.toBlob(async (b) => {
+          c.width = 0; c.height = 0;
+          resolve(b ? { bytes: await b.arrayBuffer(), mime: "image/jpeg" } : { bytes: await file.arrayBuffer(), mime: file.type || "image/jpeg" });
+        }, "image/jpeg", 0.86);
+      };
+      img.onerror = async () => { URL.revokeObjectURL(u); resolve({ bytes: await file.arrayBuffer(), mime: file.type || "image/jpeg" }); };
+      img.src = u;
+    });
+  }
+
+  async function encryptMediaFile(file, kind) {
+    const { bytes, mime } = await prepareBytes(file, kind);
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, sessionKey, bytes);
+    return { ivHex: bytesToHex(iv), cipherBlob: new Blob([cipherBuf], { type: "application/octet-stream" }), mime, size: cipherBuf.byteLength };
+  }
+
+  async function downloadAndDecryptRow(row) {
+    const { data, error } = await sb.storage.from(BUCKET_NAME).download(row.storage_path);
+    if (error) throw error;
+    const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: hexToBytes(row.iv_hex) }, sessionKey, await data.arrayBuffer());
+    return URL.createObjectURL(new Blob([plainBuf], { type: row.mime_type || "application/octet-stream" }));
+  }
+
+  function isSupabaseConfigured() {
+    return SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20 && !SUPABASE_URL.includes("PASTE_YOUR");
+  }
+
+  unlockForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    unlockEnvNote.style.display = "none";
+    if (!window.crypto || !window.crypto.subtle) {
+      unlockEnvNote.textContent = "Requires HTTPS, localhost, or desktop file://.";
+      unlockEnvNote.style.display = "block";
+      return;
+    }
+    const entered = passphraseInput.value;
+    if (!entered) { shakeInput(); return; }
+
+    unlockBtn.disabled = true; unlockBtn.textContent = "Unlocking..."; passphraseInput.disabled = true;
+    try {
+      const h = await sha256Hex(PASSWORD_SALT + entered);
+      if (h !== FIXED_PASSWORD_HASH) { passphraseInput.disabled = false; shakeInput(); return; }
+
+      sessionKey = await deriveSessionKey(entered);
+      vaultId = await sha256Hex("vault_namespace_2026:" + entered);
+      passphraseInput.value = "";
+
+      isLocked = false;
+      stopClock(); stopSlideshow(); closeUnlockModal();
+      decoyView.classList.add("hidden"); sggLogo.classList.add("hidden"); pageDotsWrap.classList.add("hidden");
+      galleryView.classList.remove("hidden"); galleryView.setAttribute("aria-hidden", "false");
+
+      if (!isSupabaseConfigured() || typeof window.supabase === "undefined") {
+        setupBanner.classList.remove("hidden");
+        syncBadge.innerHTML = `<span class="sync-dot" style="background:#ef4444"></span>Not Configured`;
+        renderFoldersAndGrid(); return;
+      }
+
+      setupBanner.classList.add("hidden");
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      await syncFromCloud();
+      subscribeRealtime();
+    } catch (err) {
+      unlockEnvNote.textContent = err.message || "Could not unlock.";
+      unlockEnvNote.style.display = "block";
+    } finally {
+      unlockBtn.disabled = false; unlockBtn.textContent = "Unlock"; passphraseInput.disabled = false;
+    }
+  });
+
+  async function syncFromCloud() {
+    if (isLocked || !sb) return;
+    syncBadge.innerHTML = `<span class="sync-dot" style="background:#facc15"></span>Syncing...`;
+    const { data, error } = await sb.from("shared_gallery").select("*").eq("vault_id", vaultId).order("created_at", { ascending: true });
+    if (error) { showToast("Sync error: " + error.message); syncBadge.innerHTML = `<span class="sync-dot" style="background:#ef4444"></span>Sync Error`; return; }
+
+    const prevMap = new Map(allCloudItems.map((x) => [x.id, x]));
+    const nextList = [];
+    for (const row of (data || [])) {
+      const prev = prevMap.get(row.id);
+      const kind = getMediaKind(row.mime_type, row.file_name);
+      if (prev) nextList.push(prev);
+      else if (kind === "photo") { try { nextList.push({ ...row, kind, url: await downloadAndDecryptRow(row) }); } catch {} }
+      else nextList.push({ ...row, kind, url: null });
+    }
+    const keep = new Set(nextList.map((x) => x.id));
+    for (const old of allCloudItems) if (!keep.has(old.id) && old.url) URL.revokeObjectURL(old.url);
+    allCloudItems = nextList;
+    syncBadge.innerHTML = `<span class="sync-dot"></span>Live Sync`;
+    renderFoldersAndGrid();
+  }
+
+  function subscribeRealtime() {
+    if (!sb || realtimeChannel) return;
+    realtimeChannel = sb.channel("shared-gallery-live").on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "shared_gallery", filter: `vault_id=eq.${vaultId}` },
+      async (payload) => {
+        if (isLocked) return;
+        if (payload.eventType === "INSERT" && payload.new) {
+          const row = payload.new;
+          if (allCloudItems.some((x) => x.id === row.id)) return;
+          const kind = getMediaKind(row.mime_type, row.file_name);
+          let url = null;
+          if (kind === "photo") { try { url = await downloadAndDecryptRow(row); } catch { return; } }
+          allCloudItems.push({ ...row, kind, url });
+          renderFoldersAndGrid(); showToast("New file synced!");
+        } else if (payload.eventType === "DELETE" && payload.old) {
+          const idx = allCloudItems.findIndex((x) => x.id === payload.old.id);
+          if (idx !== -1) {
+            if (allCloudItems[idx].url) URL.revokeObjectURL(allCloudItems[idx].url);
+            allCloudItems.splice(idx, 1); renderFoldersAndGrid();
+          }
+        }
+      }
+    ).subscribe();
+  }
+
+  async function uploadFiles(fileList, forcedKind = null) {
+    if (isLocked || !sb) return;
+    const files = Array.from(fileList); if (!files.length) return;
+    const folderName = uploadFolderSelect.value || "Shared Gallery";
+    uploadPanel.classList.add("show");
+    let uploaded = 0;
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      if (file.size > MAX_CLOUD_FILE_BYTES) { showToast(`${file.name} exceeds 48 MB limit`); continue; }
+      const kind = forcedKind || getMediaKind(file.type, file.name);
+      const pct = Math.round((i / files.length) * 100);
+      upLabel.textContent = `Uploading ${i + 1} of ${files.length}...`;
+      upPct.textContent = `${pct}%`; upFill.style.width = `${pct}%`;
+
+      try {
+        const { ivHex, cipherBlob, mime, size } = await encryptMediaFile(file, kind);
+        const path = `${vaultId}/${crypto.randomUUID()}.bin`;
+        const { error: upErr } = await sb.storage.from(BUCKET_NAME).upload(path, cipherBlob, { contentType: "application/octet-stream", upsert: false });
+        if (upErr) throw upErr;
+
+        const cleanName = file.name && file.name !== "image.png" ? file.name : `${kind}_${Date.now()}`;
+        const { data: inserted, error: dbErr } = await sb.from("shared_gallery").insert([{
+          vault_id: vaultId, folder_name: folderName, storage_path: path, iv_hex: ivHex, file_name: cleanName, mime_type: mime, file_size: size
+        }]).select().single();
+        if (dbErr) throw dbErr;
+
+        if (inserted && !allCloudItems.some((x) => x.id === inserted.id)) {
+          let url = null;
+          if (kind === "photo") {
+            const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv: hexToBytes(ivHex) }, sessionKey, await cipherBlob.arrayBuffer());
+            url = URL.createObjectURL(new Blob([plainBuf], { type: mime }));
+          }
+          allCloudItems.push({ ...inserted, kind, url });
+        }
+        uploaded++;
+      } catch (err) { showToast("Upload failed: " + (err.message || "Error")); }
+    }
+    upPct.textContent = "100%"; upFill.style.width = "100%";
+    setTimeout(() => { uploadPanel.classList.remove("show"); upFill.style.width = "0%"; }, 600);
+    renderFoldersAndGrid();
+    if (uploaded) showToast(`Uploaded ${uploaded} file(s) to "${folderName}"`);
+  }
+
+  async function ensureDecryptedUrl(item) {
+    if (item.url) return item.url;
+    item.url = await downloadAndDecryptRow(item);
+    return item.url;
+  }
+
+  async function triggerDownload(item) {
+    if (!item) return;
+    try {
+      if (!item.url) showToast(`Decrypting ${item.file_name}...`);
+      const u = await ensureDecryptedUrl(item);
+      const a = document.createElement("a"); a.href = u; a.download = item.file_name || "file"; a.click();
+    } catch (err) { showToast("Download failed: " + (err.message || "Error")); }
+  }
+
+  downloadAllBtn.addEventListener("click", async () => {
+    if (!filteredItems.length) { showToast("No files to download"); return; }
+    showToast(`Downloading ${filteredItems.length} file(s)...`);
+    for (let i = 0; i < filteredItems.length; i++) {
+      await triggerDownload(filteredItems[i]);
+      if (i < filteredItems.length - 1) await new Promise((r) => setTimeout(r, 300));
+    }
+  });
+
+  async function deleteCloudItem(item) {
+    if (!sb || isLocked || !confirm(`Delete "${item.file_name}" for all devices?`)) return;
+    await sb.storage.from(BUCKET_NAME).remove([item.storage_path]);
+    const { error } = await sb.from("shared_gallery").delete().eq("id", item.id);
+    if (error) { showToast("Delete error: " + error.message); return; }
+    const idx = allCloudItems.findIndex((x) => x.id === item.id);
+    if (idx !== -1) { if (allCloudItems[idx].url) URL.revokeObjectURL(allCloudItems[idx].url); allCloudItems.splice(idx, 1); }
+    renderFoldersAndGrid(); showToast("Deleted");
+  }
+
+  function renderFoldersAndGrid() {
+    const dynamicFolders = new Set(["Shared Gallery", "Family & Friends", "Trips", "Important"]);
+    allCloudItems.forEach((x) => { if (x.folder_name) dynamicFolders.add(x.folder_name); });
+
+    const curTarget = uploadFolderSelect.value || "Shared Gallery";
+    uploadFolderSelect.innerHTML = "";
+    dynamicFolders.forEach((f) => {
+      const opt = document.createElement("option");
+      opt.value = f; opt.textContent = `Save to: ${f}`;
+      if (f === curTarget) opt.selected = true;
+      uploadFolderSelect.appendChild(opt);
+    });
+
+    folderTabsEl.innerHTML = "";
+    const tabNames = ["ALL", ...Array.from(dynamicFolders)];
+    if (!tabNames.includes(activeFolderFilter)) activeFolderFilter = "ALL";
+    tabNames.forEach((name) => {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = `folder-tab ${activeFolderFilter === name ? "active" : ""}`;
+      btn.textContent = name === "ALL" ? "All Items" : name;
+      btn.addEventListener("click", () => { activeFolderFilter = name; renderFoldersAndGrid(); });
+      folderTabsEl.appendChild(btn);
+    });
+
+    const q = searchInput.value.trim().toLowerCase();
+    filteredItems = activeFolderFilter === "ALL" ? allCloudItems : allCloudItems.filter((x) => x.folder_name === activeFolderFilter);
+    if (q) filteredItems = filteredItems.filter((x) => (x.file_name || "").toLowerCase().includes(q));
+
+    photoCountEl.textContent = `${filteredItems.length} ${filteredItems.length === 1 ? "item" : "items"}`;
+    photoGridWrap.innerHTML = "";
+
+    if (!filteredItems.length) {
+      const empty = document.createElement("div"); empty.className = "empty-state";
+      empty.textContent = isSupabaseConfigured() ? "No files here yet. Upload from any device!" : "Configure Supabase keys in app.js.";
+      photoGridWrap.appendChild(empty); return;
+    }
+
+    const grid = document.createElement("div"); grid.className = "photo-grid";
+    filteredItems.forEach((item, idx) => {
+      const card = document.createElement("div"); card.className = "photo-card";
+      const wrap = document.createElement("div"); wrap.className = "thumb-wrap";
+      wrap.addEventListener("click", () => openLightbox(idx));
+
+      if (item.kind === "photo" && item.url) {
+        const img = document.createElement("img"); img.src = item.url; img.alt = item.file_name || ""; img.loading = "lazy"; wrap.appendChild(img);
+      } else {
+        const tile = document.createElement("div"); tile.className = "media-tile";
+        tile.innerHTML = item.kind === "video" ? "🎬<span>VIDEO • PLAY</span>" : "🎵<span>AUDIO • PLAY</span>";
+        wrap.appendChild(tile);
+      }
+      const seq = document.createElement("span"); seq.className = "seq-badge"; seq.textContent = `#${idx + 1}`;
+      const tp = document.createElement("span"); tp.className = "type-badge"; tp.textContent = item.kind;
+      wrap.append(seq, tp);
+
+      const body = document.createElement("div"); body.className = "card-body";
+      const nm = document.createElement("div"); nm.className = "card-name"; nm.textContent = item.file_name || "File";
+      const mt = document.createElement("div"); mt.className = "card-meta"; mt.textContent = `${item.folder_name} • ${new Date(item.created_at).toLocaleDateString()}`;
+      const act = document.createElement("div"); act.className = "card-actions";
+      const dl = document.createElement("button"); dl.type = "button"; dl.className = "c-btn"; dl.textContent = "⬇ Download";
+      dl.addEventListener("click", (e) => { e.stopPropagation(); triggerDownload(item); });
+      const rm = document.createElement("button"); rm.type = "button"; rm.className = "c-btn danger"; rm.textContent = "Delete";
+      rm.addEventListener("click", (e) => { e.stopPropagation(); deleteCloudItem(item); });
+      act.append(dl, rm); body.append(nm, mt, act); card.append(wrap, body); grid.appendChild(card);
+    });
+    photoGridWrap.appendChild(grid);
+  }
+
+  function openLightbox(idx) {
+    if (!filteredItems.length) return;
+    lbIndex = idx; lightbox.classList.remove("hidden"); lightbox.setAttribute("aria-hidden", "false");
+    renderLightbox();
+  }
+  function stopPlayers() {
+    lbVideo.pause(); lbVideo.removeAttribute("src"); lbVideo.load();
+    lbAudio.pause(); lbAudio.removeAttribute("src"); lbAudio.load();
+  }
+  function closeLightbox() {
+    if (autoplayTimer) { clearInterval(autoplayTimer); autoplayTimer = null; }
+    lbAutoplay.textContent = "▶ Auto Loop"; stopPlayers();
+    lbImg.classList.add("hidden"); lbVideo.classList.add("hidden"); lbAudioBox.classList.add("hidden");
+    lbImg.removeAttribute("src"); lightbox.classList.add("hidden"); lightbox.setAttribute("aria-hidden", "true");
+  }
+  async function renderLightbox() {
+    const item = filteredItems[lbIndex]; if (!item) return;
+    stopPlayers(); lbImg.classList.add("hidden"); lbVideo.classList.add("hidden"); lbAudioBox.classList.add("hidden");
+    lbCounter.textContent = `${lbIndex + 1} / ${filteredItems.length}`; lbFilename.textContent = item.file_name || "";
+    const multi = filteredItems.length > 1;
+    lbPrev.style.display = multi ? "block" : "none"; lbNext.style.display = multi ? "block" : "none";
+    lbAutoplay.style.display = item.kind === "photo" ? "inline-flex" : "none";
+
+    if (item.kind === "photo") {
+      const u = await ensureDecryptedUrl(item);
+      if (filteredItems[lbIndex]?.id !== item.id || lightbox.classList.contains("hidden")) return;
+      lbImg.src = u; lbImg.classList.remove("hidden");
+    } else if (item.kind === "video") {
+      lbFilename.textContent = `${item.file_name} (Loading...)`;
+      const u = await ensureDecryptedUrl(item);
+      if (filteredItems[lbIndex]?.id !== item.id || lightbox.classList.contains("hidden")) return;
+      lbFilename.textContent = item.file_name; lbVideo.src = u; lbVideo.classList.remove("hidden"); lbVideo.play().catch(() => {});
+    } else {
+      lbAudioTitle.textContent = `${item.file_name} (Loading...)`; lbAudioBox.classList.remove("hidden");
+      const u = await ensureDecryptedUrl(item);
+      if (filteredItems[lbIndex]?.id !== item.id || lightbox.classList.contains("hidden")) return;
+      lbAudioTitle.textContent = item.file_name; lbAudio.src = u; lbAudio.play().catch(() => {});
+    }
+  }
+  function stepLightbox(d) { if (filteredItems.length > 1) { lbIndex = (lbIndex + d + filteredItems.length) % filteredItems.length; renderLightbox(); } }
+
+  lbAutoplay.addEventListener("click", () => {
+    if (autoplayTimer) { clearInterval(autoplayTimer); autoplayTimer = null; lbAutoplay.textContent = "▶ Auto Loop"; }
+    else { lbAutoplay.textContent = "❚❚ Pause"; autoplayTimer = setInterval(() => stepLightbox(1), 2600); }
+  });
+  lbDownload.addEventListener("click", () => { if (filteredItems[lbIndex]) triggerDownload(filteredItems[lbIndex]); });
+  lbClose.addEventListener("click", closeLightbox);
+  lbPrev.addEventListener("click", () => stepLightbox(-1));
+  lbNext.addEventListener("click", () => stepLightbox(1));
+  lbStage.addEventListener("click", (e) => { if (e.target === lbStage) closeLightbox(); });
+
+  function lockAndHide() {
+    isLocked = true; closeLightbox();
+    if (realtimeChannel && sb) { sb.removeChannel(realtimeChannel); realtimeChannel = null; }
+    sessionKey = null; vaultId = null;
+    for (const item of allCloudItems) if (item.url) URL.revokeObjectURL(item.url);
+    allCloudItems = []; filteredItems = []; photoGridWrap.innerHTML = ""; passphraseInput.value = "";
+    galleryView.classList.add("hidden"); galleryView.setAttribute("aria-hidden", "true");
+    decoyView.classList.remove("hidden"); sggLogo.classList.remove("hidden"); pageDotsWrap.classList.remove("hidden");
+    startClock(); startSlideshow(); decoyView.scrollTo({ top: 0 }); jumpToRow1BlackMercedes();
+  }
+  lockBtn.addEventListener("click", lockAndHide);
+
+  addPhotoBtn.addEventListener("click", () => photoInput.click());
+  addVideoBtn.addEventListener("click", () => videoInput.click());
+  addAudioBtn.addEventListener("click", () => audioInput.click());
+  photoInput.addEventListener("change", async () => { if (photoInput.files.length) await uploadFiles(photoInput.files, "photo"); photoInput.value = ""; });
+  videoInput.addEventListener("change", async () => { if (videoInput.files.length) await uploadFiles(videoInput.files, "video"); videoInput.value = ""; });
+  audioInput.addEventListener("change", async () => { if (audioInput.files.length) await uploadFiles(audioInput.files, "audio"); audioInput.value = ""; });
+
+  newFolderBtn.addEventListener("click", () => {
+    const name = prompt("Enter new shared folder name:");
+    if (!name || !name.trim()) return;
+    const clean = name.trim();
+    const opt = document.createElement("option"); opt.value = clean; opt.textContent = `Save to: ${clean}`;
+    uploadFolderSelect.appendChild(opt); uploadFolderSelect.value = clean; activeFolderFilter = clean;
+    renderFoldersAndGrid();
+  });
+
+  window.addEventListener("dragover", (e) => { if (!isLocked) e.preventDefault(); });
+  window.addEventListener("drop", async (e) => {
+    if (isLocked) return;
+    e.preventDefault();
+    if (e.dataTransfer?.files?.length) await uploadFiles(e.dataTransfer.files);
+  });
+
+  document.addEventListener("paste", async (e) => {
+    if (isLocked || (e.target && e.target.matches("input, select, textarea, [contenteditable]"))) return;
+    const cd = e.clipboardData; if (!cd) return;
+    const files = [];
+    if (cd.items) for (const it of cd.items) if (it.kind === "file") { const f = it.getAsFile(); if (f) files.push(f); }
+    if (!files.length && cd.files?.length) for (const f of cd.files) files.push(f);
+    if (files.length) { e.preventDefault(); await uploadFiles(files); }
+  });
+
+  searchInput.addEventListener("input", () => renderFoldersAndGrid());
+  refreshBtn.addEventListener("click", () => syncFromCloud());
+  document.addEventListener("visibilitychange", () => { if (!isLocked && document.visibilityState === "visible") syncFromCloud(); });
+
+  document.addEventListener("keydown", (e) => {
+    if (!lightbox.classList.contains("hidden")) {
+      if (e.key === "Escape") closeLightbox();
+      else if (e.key === "ArrowLeft") stepLightbox(-1);
+      else if (e.key === "ArrowRight") stepLightbox(1);
+    } else if (!unlockModal.classList.contains("hidden") && e.key === "Escape") closeUnlockModal();
+  });
+
+  let touchX = 0;
+  lightbox.addEventListener("touchstart", (e) => { if (e.touches.length === 1) touchX = e.touches[0].clientX; }, { passive: true });
+  lightbox.addEventListener("touchend", (e) => {
+    if (e.changedTouches.length === 1) {
+      const dx = e.changedTouches[0].clientX - touchX;
+      if (Math.abs(dx) > 55) stepLightbox(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  function showToast(msg) {
+    const el = document.createElement("div"); el.className = "toast"; el.textContent = msg;
+    toastStack.appendChild(el); setTimeout(() => el.remove(), 2600);
+  }
+})();
