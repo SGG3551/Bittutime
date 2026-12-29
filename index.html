@@ -4,11 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>SGG — Sherela Goutham Goud</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
 
-  <!-- DYNAMIC WEATHER CANVAS OVERLAY (Rain, Snow, Sun Rays) -->
   <canvas id="weather-canvas" aria-hidden="true"></canvas>
   <div id="sunny-orb" class="sunny-orb" aria-hidden="true"></div>
 
@@ -62,7 +61,6 @@
         <div class="h-panel merc-slide merc-black"></div>
         <div class="h-panel merc-slide merc-white"></div>
       </div>
-
       <div class="bg-vignette" aria-hidden="true"></div>
 
       <div class="page1-foreground">
@@ -84,7 +82,6 @@
           </ul>
         </div>
 
-        <!-- Engine Start Button at Bottom-Left of Page 1 -->
         <button id="engine-start-btn" type="button" class="p1-engine-btn" aria-label="Start Engine">
           <span class="engine-label">ENGINE</span>
           <span id="engine-btn-state" class="engine-sub">START</span>
@@ -93,7 +90,6 @@
         <button type="button" class="h-arrow h-arrow-left" data-scroll-target="row1-track" data-dir="-1" aria-label="Black Mercedes">&#8249;</button>
         <button type="button" class="h-arrow h-arrow-right" data-scroll-target="row1-track" data-dir="1" aria-label="White Mercedes">&#8250;</button>
 
-        <!-- Transformers Emblem (Double-click/tap within 1s to open 3551 Drive) -->
         <button id="corner-trigger" type="button" tabindex="-1" aria-label="Emblem">
           <svg class="tf-emblem" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
@@ -116,7 +112,6 @@
 
     <!-- PAGE 2: 5 TRANSFORMERS BACKGROUND IMAGES + CAN'T HURT ME <---> CHANAKYA NEETI -->
     <section id="page-2" class="v-section page-2-section">
-      <!-- 5 Transformers Background Slides -->
       <div class="p2-tf-slides" aria-hidden="true">
         <div class="p2-tf-slide p2-tf-1 active"></div>
         <div class="p2-tf-slide p2-tf-2"></div>
@@ -127,14 +122,9 @@
       <div class="bg-vignette p2-vig" aria-hidden="true"></div>
 
       <div id="row2-track" class="h-snap-track p2-layer">
-        <!-- PAGE 2A: CAN'T HURT ME -->
         <div class="h-panel tf-page">
           <div class="tf-card">
-            <div class="tf-card-head">
-              <span class="tf-crest">◆</span>
-              <h2>CAN'T HURT ME</h2>
-              <span class="tf-crest">◆</span>
-            </div>
+            <div class="tf-card-head"><span class="tf-crest">◆</span><h2>CAN'T HURT ME</h2><span class="tf-crest">◆</span></div>
             <ol class="tf-list">
               <li>Comfort zone is the biggest enemy of your growth.</li>
               <li>Your mind gives up before your body does.</li>
@@ -157,18 +147,13 @@
               <li>Your brain should be under your control, not the other way around.</li>
             </ol>
           </div>
-          <button type="button" class="h-arrow h-arrow-right" data-scroll-target="row2-track" data-dir="1" aria-label="Next: Chanakya Neeti">&#8250;</button>
+          <button type="button" class="h-arrow h-arrow-right" data-scroll-target="row2-track" data-dir="1" aria-label="Chanakya Neeti">&#8250;</button>
         </div>
 
-        <!-- PAGE 2B (SWIPE RIGHT): CHANAKYA NEETI -->
         <div class="h-panel tf-page">
-          <button type="button" class="h-arrow h-arrow-left" data-scroll-target="row2-track" data-dir="-1" aria-label="Back to Can't Hurt Me">&#8249;</button>
+          <button type="button" class="h-arrow h-arrow-left" data-scroll-target="row2-track" data-dir="-1" aria-label="Can't Hurt Me">&#8249;</button>
           <div class="tf-card">
-            <div class="tf-card-head">
-              <span class="tf-crest">◆</span>
-              <h2>CHANAKYA NEETI</h2>
-              <span class="tf-crest">◆</span>
-            </div>
+            <div class="tf-card-head"><span class="tf-crest">◆</span><h2>CHANAKYA NEETI</h2><span class="tf-crest">◆</span></div>
             <ol class="tf-list">
               <li>Don't be too straightforward.</li>
               <li>Keep your plans secret.</li>
@@ -191,61 +176,29 @@
       </div>
     </section>
 
-    <!-- PAGE 3: TOOLS (CALCULATOR, COMPASS, TIMER, WEATHER) -->
+    <!-- PAGE 3: TOOLS -->
     <section id="page-3" class="v-section page-3-section">
       <div class="bg-vignette" aria-hidden="true"></div>
       <div class="page-3-inner">
         <div class="tools-grid">
-
-          <!-- 1. CALCULATOR -->
           <div id="calc-widget" class="glass-widget" tabindex="0">
-            <div class="widget-head">
-              <span>Calculator</span>
-              <span id="calc-kb-badge" class="kb-hint">Click to type</span>
-            </div>
-            <div class="calc-display">
-              <div id="calc-expr" class="calc-expr">0</div>
-              <div id="calc-res" class="calc-res">0</div>
-            </div>
+            <div class="widget-head"><span>Calculator</span><span id="calc-kb-badge" class="kb-hint">Click to type</span></div>
+            <div class="calc-display"><div id="calc-expr" class="calc-expr">0</div><div id="calc-res" class="calc-res">0</div></div>
             <div class="calc-keys">
-              <button type="button" class="ck fn" data-k="C">C</button>
-              <button type="button" class="ck fn" data-k="BS">⌫</button>
-              <button type="button" class="ck fn" data-k="%">%</button>
-              <button type="button" class="ck op" data-k="/">÷</button>
-              <button type="button" class="ck" data-k="7">7</button>
-              <button type="button" class="ck" data-k="8">8</button>
-              <button type="button" class="ck" data-k="9">9</button>
-              <button type="button" class="ck op" data-k="*">×</button>
-              <button type="button" class="ck" data-k="4">4</button>
-              <button type="button" class="ck" data-k="5">5</button>
-              <button type="button" class="ck" data-k="6">6</button>
-              <button type="button" class="ck op" data-k="-">−</button>
-              <button type="button" class="ck" data-k="1">1</button>
-              <button type="button" class="ck" data-k="2">2</button>
-              <button type="button" class="ck" data-k="3">3</button>
-              <button type="button" class="ck op" data-k="+">+</button>
-              <button type="button" class="ck zero" data-k="0">0</button>
-              <button type="button" class="ck" data-k=".">.</button>
-              <button type="button" class="ck eq" data-k="=">=</button>
+              <button type="button" class="ck fn" data-k="C">C</button><button type="button" class="ck fn" data-k="BS">⌫</button><button type="button" class="ck fn" data-k="%">%</button><button type="button" class="ck op" data-k="/">÷</button>
+              <button type="button" class="ck" data-k="7">7</button><button type="button" class="ck" data-k="8">8</button><button type="button" class="ck" data-k="9">9</button><button type="button" class="ck op" data-k="*">×</button>
+              <button type="button" class="ck" data-k="4">4</button><button type="button" class="ck" data-k="5">5</button><button type="button" class="ck" data-k="6">6</button><button type="button" class="ck op" data-k="-">−</button>
+              <button type="button" class="ck" data-k="1">1</button><button type="button" class="ck" data-k="2">2</button><button type="button" class="ck" data-k="3">3</button><button type="button" class="ck op" data-k="+">+</button>
+              <button type="button" class="ck zero" data-k="0">0</button><button type="button" class="ck" data-k=".">.</button><button type="button" class="ck eq" data-k="=">=</button>
             </div>
           </div>
 
-          <!-- 2. COMPASS -->
           <div class="glass-widget tool-hover-sound">
-            <div class="widget-head">
-              <span>Compass</span>
-              <button id="compass-sensor-btn" type="button" class="mini-pill-btn">Sensor</button>
-            </div>
+            <div class="widget-head"><span>Compass</span><button id="compass-sensor-btn" type="button" class="mini-pill-btn">Sensor</button></div>
             <div class="compass-wrap">
               <div class="compass-ring">
-                <span class="c-dir n">N</span>
-                <span class="c-dir e">E</span>
-                <span class="c-dir s">S</span>
-                <span class="c-dir w">W</span>
-                <div id="compass-needle" class="compass-needle">
-                  <div class="needle-n"></div>
-                  <div class="needle-s"></div>
-                </div>
+                <span class="c-dir n">N</span><span class="c-dir e">E</span><span class="c-dir s">S</span><span class="c-dir w">W</span>
+                <div id="compass-needle" class="compass-needle"><div class="needle-n"></div><div class="needle-s"></div></div>
                 <div class="compass-center"></div>
               </div>
               <div id="compass-readout" class="compass-readout">0° N</div>
@@ -253,7 +206,6 @@
             </div>
           </div>
 
-          <!-- 3. TIMER -->
           <div class="glass-widget tool-hover-sound">
             <div class="widget-head">Timer</div>
             <div id="timer-display" class="timer-display">05:00</div>
@@ -263,8 +215,7 @@
               <button type="button" class="mini-pill-btn" data-sec="600">10m</button>
             </div>
             <div class="timer-inputs">
-              <input id="timer-min" type="number" min="0" max="999" value="5" aria-label="Minutes" />
-              <span>:</span>
+              <input id="timer-min" type="number" min="0" max="999" value="5" aria-label="Minutes" /><span>:</span>
               <input id="timer-sec" type="number" min="0" max="59" value="0" aria-label="Seconds" />
             </div>
             <div class="timer-actions">
@@ -273,12 +224,8 @@
             </div>
           </div>
 
-          <!-- 4. WEATHER -->
           <div class="glass-widget tool-hover-sound">
-            <div class="widget-head">
-              <span>Weather</span>
-              <button id="weather-loc-btn" type="button" class="mini-pill-btn">GPS</button>
-            </div>
+            <div class="widget-head"><span>Weather</span><button id="weather-loc-btn" type="button" class="mini-pill-btn">GPS</button></div>
             <form id="weather-form" class="weather-search">
               <input id="weather-city-input" type="text" placeholder="City (e.g. Hyderabad)" />
               <button type="submit" class="mini-pill-btn">Go</button>
@@ -289,7 +236,6 @@
               <div id="weather-meta" class="weather-meta">Wind: -- km/h • Humidity: --%</div>
             </div>
           </div>
-
         </div>
       </div>
     </section>
@@ -309,61 +255,112 @@
     </div>
   </div>
 
-  <!-- ================= SHARED MULTI-DEVICE CLOUD DRIVE ================= -->
+  <!-- ================= GOOGLE DRIVE-STYLE CLOUD VAULT ================= -->
   <section id="gallery-view" class="hidden" aria-hidden="true">
-    <header class="topbar">
-      <div class="top-left">
-        <span id="sync-badge" class="sync-badge"><span class="sync-dot"></span>Live Sync</span>
-        <input id="search-input" class="search-box" type="search" placeholder="Search files..." />
-      </div>
-      <div class="top-actions">
-        <button id="refresh-btn" type="button" class="btn btn-secondary">↻ Sync</button>
-        <button id="download-all-btn" type="button" class="btn btn-secondary">⬇ Download All</button>
-        <button id="lock-btn" type="button" class="btn btn-danger">Lock &amp; Hide</button>
-      </div>
-    </header>
+    <div id="drive-drawer-bg" class="drive-drawer-bg"></div>
 
-    <input id="photo-input" type="file" accept="image/*" multiple hidden />
-    <input id="video-input" type="file" accept="video/*" multiple hidden />
-    <input id="audio-input" type="file" accept="audio/*" multiple hidden />
-
-    <div class="workspace">
-      <div id="setup-banner" class="setup-banner hidden">
-        <strong>Supabase not configured:</strong> Open <code>app.js</code> and paste your keys.
+    <aside id="drive-sidebar" class="drive-sidebar">
+      <div class="drive-brand">
+        <div class="drive-logo">▲</div>
+        <div><h3>My Cloud Drive</h3><span>Encrypted • Shared</span></div>
       </div>
 
-      <div class="upload-channels">
-        <button id="add-photo-btn" type="button" class="channel-card">
-          <span class="ch-icon">🖼</span>
-          <div><div class="ch-title">+ Upload Photos</div><div class="ch-sub">Pick, drag-drop, or Ctrl+V</div></div>
+      <div class="drive-new-wrap">
+        <button id="drive-new-btn" type="button" class="drive-new-btn">
+          <span class="plus-badge">+</span><span>New</span>
         </button>
-        <button id="add-video-btn" type="button" class="channel-card">
-          <span class="ch-icon">🎬</span>
-          <div><div class="ch-title">+ Upload Videos</div><div class="ch-sub">MP4, WebM, MOV (max 48 MB)</div></div>
-        </button>
-        <button id="add-audio-btn" type="button" class="channel-card">
-          <span class="ch-icon">🎵</span>
-          <div><div class="ch-title">+ Upload Audio</div><div class="ch-sub">MP3, WAV, M4A, Voice</div></div>
-        </button>
-      </div>
-
-      <div class="folder-bar">
-        <div id="folder-tabs" class="folder-tabs"></div>
-        <div class="folder-right">
-          <select id="upload-folder-select" class="btn btn-secondary" aria-label="Target folder">
-            <option value="Shared Gallery">Save to: Shared Gallery</option>
-            <option value="Family & Friends">Save to: Family &amp; Friends</option>
-            <option value="Trips">Save to: Trips</option>
-            <option value="Important">Save to: Important</option>
-          </select>
-          <button id="new-folder-btn" type="button" class="btn btn-secondary">+ Folder</button>
-          <span id="photo-count" class="count-text">0 items</span>
+        <div id="drive-new-menu" class="drive-new-menu">
+          <button type="button" class="d-menu-item" data-act="new-folder">📂 New Folder</button>
+          <div class="d-menu-div"></div>
+          <button type="button" class="d-menu-item" data-act="up-photo">🖼 Upload Photo(s)</button>
+          <button type="button" class="d-menu-item" data-act="up-video">🎬 Upload Video(s)</button>
+          <button type="button" class="d-menu-item" data-act="up-audio">🎵 Upload Audio(s)</button>
+          <button type="button" class="d-menu-item" data-act="up-any">📁 Upload Any Media</button>
         </div>
       </div>
 
-      <div id="photo-grid-wrap"></div>
+      <div class="drive-nav-group">
+        <button type="button" class="d-nav-btn active" data-filter="drive"><span>🗂</span><span>My Drive</span></button>
+        <button type="button" class="d-nav-btn" data-filter="photo"><span>🖼</span><span>All Photos</span></button>
+        <button type="button" class="d-nav-btn" data-filter="video"><span>🎬</span><span>All Videos</span></button>
+        <button type="button" class="d-nav-btn" data-filter="audio"><span>🎵</span><span>All Audio</span></button>
+      </div>
+
+      <div class="drive-tree-head">
+        <span>ALL FOLDERS</span>
+        <button id="sidebar-add-folder-btn" type="button" class="tree-add-btn" title="Create Folder">+</button>
+      </div>
+      <div id="drive-folder-tree" class="drive-folder-tree"></div>
+    </aside>
+
+    <div class="drive-main">
+      <header class="topbar">
+        <div class="top-left">
+          <button id="drive-menu-btn" type="button" class="btn btn-secondary mobile-only" aria-label="Menu">☰</button>
+          <span id="sync-badge" class="sync-badge"><span class="sync-dot"></span>Live Sync</span>
+          <input id="search-input" class="search-box" type="search" placeholder="Search files or folders..." />
+        </div>
+        <div class="top-actions">
+          <button id="refresh-btn" type="button" class="btn btn-secondary">↻ Sync</button>
+          <button id="download-all-btn" type="button" class="btn btn-secondary">⬇ Download All</button>
+          <button id="lock-btn" type="button" class="btn btn-danger">Lock &amp; Hide</button>
+        </div>
+      </header>
+
+      <input id="photo-input" type="file" accept="image/*" multiple hidden />
+      <input id="video-input" type="file" accept="video/*" multiple hidden />
+      <input id="audio-input" type="file" accept="audio/*" multiple hidden />
+      <input id="any-input" type="file" accept="image/*,video/*,audio/*" multiple hidden />
+
+      <div class="workspace">
+        <div id="setup-banner" class="setup-banner hidden">
+          <strong>Supabase not configured:</strong> Open <code>app.js</code> and paste your keys.
+        </div>
+
+        <div class="drive-breadcrumbs-bar">
+          <div id="breadcrumbs" class="breadcrumbs"></div>
+          <div class="bc-actions">
+            <button id="new-subfolder-btn" type="button" class="btn btn-secondary">+ New Folder</button>
+            <button id="upload-current-btn" type="button" class="btn btn-primary">+ Upload to This Folder</button>
+          </div>
+        </div>
+
+        <div class="active-target-pill">
+          Uploading into: <strong id="current-upload-target">My Drive</strong>
+          <span class="target-hint">(or click the <strong>+</strong> button on any folder below to upload directly into it)</span>
+        </div>
+
+        <div class="upload-channels">
+          <button id="add-photo-btn" type="button" class="channel-card">
+            <span class="ch-icon">🖼</span>
+            <div><div class="ch-title">+ Upload Photos</div><div class="ch-sub">Pick, drag-drop, or Ctrl+V</div></div>
+          </button>
+          <button id="add-video-btn" type="button" class="channel-card">
+            <span class="ch-icon">🎬</span>
+            <div><div class="ch-title">+ Upload Videos</div><div class="ch-sub">MP4, WebM, MOV (max 48 MB)</div></div>
+          </button>
+          <button id="add-audio-btn" type="button" class="channel-card">
+            <span class="ch-icon">🎵</span>
+            <div><div class="ch-title">+ Upload Audio</div><div class="ch-sub">MP3, WAV, M4A, Voice</div></div>
+          </button>
+        </div>
+
+        <div id="drive-content"></div>
+      </div>
     </div>
   </section>
+
+  <!-- ================= CREATE FOLDER MODAL ================= -->
+  <div id="folder-modal" class="hidden" aria-hidden="true">
+    <div class="unlock-card" role="dialog" aria-modal="true">
+      <button id="folder-modal-close" class="unlock-close" type="button" aria-label="Close">&times;</button>
+      <div class="unlock-title" id="folder-modal-title">New Folder</div>
+      <form id="folder-modal-form" autocomplete="off">
+        <input id="folder-name-input" type="text" placeholder="Enter folder name..." autocomplete="off" />
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:0.75rem; margin-top:0.65rem;">Create Folder</button>
+      </form>
+    </div>
+  </div>
 
   <!-- ================= FULL-SCREEN VIEWER & PLAYER ================= -->
   <div id="lightbox" class="hidden" aria-hidden="true">
@@ -399,6 +396,6 @@
   <div id="toast-stack" class="toast-stack"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
