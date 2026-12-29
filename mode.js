@@ -1,3 +1,4 @@
+
 // =========================================================================
 // 1. SUPABASE CONFIGURATION & FIXED PASSWORD HASH (3551):
 // =========================================================================
@@ -15,6 +16,7 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   const sggBtn = document.getElementById("sgg-btn");
   const sggFullname = document.getElementById("sgg-fullname");
   const weatherBtns = Array.from(document.querySelectorAll(".w-btn"));
+  const soundToggleBtn = document.getElementById("sound-toggle-btn");
   const weatherCanvas = document.getElementById("weather-canvas");
   const wCtx = weatherCanvas.getContext("2d");
 
@@ -25,12 +27,25 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   const decoyView = document.getElementById("decoy-view");
   const vSections = Array.from(document.querySelectorAll(".v-section"));
 
-  const clockTimeEl = document.getElementById("clock-time");
+  const clockHmEl = document.getElementById("clock-hm");
+  const clockSecEl = document.getElementById("clock-sec");
   const clockAmpmEl = document.getElementById("clock-ampm");
   const clockMsEl = document.getElementById("clock-ms");
   const clockDateEl = document.getElementById("clock-date");
+  const p1RevBtn = document.getElementById("p1-rev-btn");
   const cornerTrigger = document.getElementById("corner-trigger");
 
+  // Page 2 Engine HUD
+  const cockpitHud = document.querySelector(".cockpit-hud");
+  const engineStartBtn = document.getElementById("engine-start-btn");
+  const engineBtnState = document.getElementById("engine-btn-state");
+  const engineRevBtn = document.getElementById("engine-rev-btn");
+  const rpmArc = document.getElementById("rpm-arc");
+  const rpmReadout = document.getElementById("rpm-readout");
+  const engineStatusEl = document.getElementById("engine-status");
+  const boostReadout = document.getElementById("boost-readout");
+
+  // Unlock Modal & Cloud Drive
   const unlockModal = document.getElementById("unlock-modal");
   const unlockClose = document.getElementById("unlock-close");
   const unlockForm = document.getElementById("unlock-form");
@@ -85,15 +100,168 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   let lbIndex = 0, autoplayTimer = null, lastTapTime = 0, clockRaf = null;
 
   // =========================================================================
-  // A. TOP HEADER: SGG NAME REVEAL + WEATHER PARTICLES (DEFAULT: RAINY)
+  // A. SYNTHESIZED MERCEDES AMG V8 & BMW M-SPORT AUDIO ENGINE (WEB AUDIO)
+  // =========================================================================
+  let audioCtx = null;
+  let soundEnabled = true;
+  let engineRunning = false;
+  let idleNodes = null;
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  // Unlock audio cleanly on first click/touch anywhere
+  document.addEventListener("pointerdown", () => { if (soundEnabled) ensureAudio(); }, { once: true });
+
+  soundToggleBtn.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    soundToggleBtn.textContent = soundEnabled ? "🔊 Sound: ON" : "🔇 Sound: OFF";
+    if (!soundEnabled) stopEngineIdle();
+  });
+
+  function playEngineRev(brand = "mercedes", duration = 0.24) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const baseFreq = brand === "bmw" ? 68 : 48;
+    const peakFreq = brand === "bmw" ? 168 : 118;
+
+    const osc1 = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc1.type = "sawtooth";
+    osc2.type = brand === "bmw" ? "sawtooth" : "triangle";
+
+    osc1.frequency.setValueAtTime(baseFreq, now);
+    osc1.frequency.exponentialRampToValueAtTime(peakFreq, now + duration * 0.45);
+    osc1.frequency.exponentialRampToValueAtTime(baseFreq * 1.1, now + duration);
+
+    osc2.frequency.setValueAtTime(baseFreq * 1.5, now);
+    osc2.frequency.exponentialRampToValueAtTime(peakFreq * 1.5, now + duration * 0.45);
+    osc2.frequency.exponentialRampToValueAtTime(baseFreq * 1.6, now + duration);
+
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(220, now);
+    filter.frequency.exponentialRampToValueAtTime(950, now + duration * 0.45);
+    filter.frequency.exponentialRampToValueAtTime(260, now + duration);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.14, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc1.start(now); osc2.start(now);
+    osc1.stop(now + duration + 0.02); osc2.stop(now + duration + 0.02);
+  }
+
+  function playIgnitionSequence() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Cranking pulses + deep V8 flare
+    [0, 0.14, 0.28].forEach((offset) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(38, now + offset);
+      f.type = "lowpass"; f.frequency.value = 190;
+      g.gain.setValueAtTime(0.001, now + offset);
+      g.gain.linearRampToValueAtTime(0.13, now + offset + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.11);
+      o.connect(f); f.connect(g); g.connect(ctx.destination);
+      o.start(now + offset); o.stop(now + offset + 0.12);
+    });
+    setTimeout(() => playEngineRev("mercedes", 0.85), 380);
+  }
+
+  function startEngineIdle() {
+    if (idleNodes || !soundEnabled) return;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o1.type = "sawtooth"; o1.frequency.value = 44;
+    o2.type = "triangle"; o2.frequency.value = 66;
+    f.type = "lowpass"; f.frequency.value = 155;
+    g.gain.value = 0.045;
+    o1.connect(f); o2.connect(f); f.connect(g); g.connect(ctx.destination);
+    o1.start(); o2.start();
+    idleNodes = { o1, o2, g };
+  }
+
+  function stopEngineIdle() {
+    if (!idleNodes) return;
+    try { idleNodes.o1.stop(); idleNodes.o2.stop(); } catch {}
+    idleNodes = null;
+  }
+
+  function setGaugeRPM(rpm) {
+    const clamped = Math.max(0, Math.min(8000, rpm));
+    const sweep = (clamped / 8000) * 339;
+    rpmArc.style.strokeDashoffset = String(452 - sweep);
+    rpmReadout.textContent = String(Math.round(clamped));
+    boostReadout.textContent = `${((clamped / 8000) * 1.8).toFixed(1)} BAR`;
+  }
+
+  function turnEngineOn() {
+    if (engineRunning) return;
+    engineRunning = true;
+    cockpitHud.classList.add("engine-on");
+    engineBtnState.textContent = "STOP";
+    engineStatusEl.textContent = "ACTIVE";
+    playIgnitionSequence();
+    setGaugeRPM(5800);
+    setTimeout(() => { if (engineRunning) setGaugeRPM(900); startEngineIdle(); }, 950);
+  }
+
+  function turnEngineOff() {
+    engineRunning = false;
+    cockpitHud.classList.remove("engine-on");
+    engineBtnState.textContent = "START";
+    engineStatusEl.textContent = "STANDBY";
+    stopEngineIdle();
+    setGaugeRPM(0);
+  }
+
+  engineStartBtn.addEventListener("click", () => {
+    if (engineRunning) turnEngineOff();
+    else turnEngineOn();
+  });
+
+  engineRevBtn.addEventListener("click", () => {
+    if (!engineRunning) turnEngineOn();
+    else {
+      playEngineRev("mercedes", 0.65);
+      setGaugeRPM(7200);
+      setTimeout(() => { if (engineRunning) setGaugeRPM(900); }, 680);
+    }
+  });
+
+  p1RevBtn.addEventListener("click", () => playEngineRev("mercedes", 0.6));
+
+  // =========================================================================
+  // B. TOP HEADER: SGG REVEAL + REALISTIC SUNNY / RAINY / WINTER CANVAS
   // =========================================================================
   sggBtn.addEventListener("click", () => {
     sggFullname.classList.toggle("open");
+    playEngineRev("mercedes", 0.16);
   });
 
   let activeWeather = "rainy";
   let particles = [];
   let snowDriftPile = [];
+  let sunRayAngle = 0;
 
   function resizeWeatherCanvas() {
     weatherCanvas.width = window.innerWidth;
@@ -105,17 +273,18 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
     particles = [];
     const w = weatherCanvas.width, h = weatherCanvas.height;
     if (activeWeather === "rainy") {
-      for (let i = 0; i < 110; i++) {
-        particles.push({ x: Math.random() * w, y: Math.random() * h, len: 12 + Math.random() * 14, sp: 10 + Math.random() * 8 });
+      for (let i = 0; i < 120; i++) {
+        particles.push({ x: Math.random() * w, y: Math.random() * h, len: 14 + Math.random() * 14, sp: 11 + Math.random() * 8 });
       }
     } else if (activeWeather === "winter") {
-      for (let i = 0; i < 85; i++) {
+      for (let i = 0; i < 90; i++) {
         particles.push({ x: Math.random() * w, y: Math.random() * h, r: 1.5 + Math.random() * 3, vy: 0.9 + Math.random() * 1.4, vx: (Math.random() - 0.5) * 0.7 });
       }
       snowDriftPile = new Array(Math.ceil(w / 10)).fill(2);
     } else {
-      for (let i = 0; i < 35; i++) {
-        particles.push({ x: Math.random() * w, y: Math.random() * h * 0.7, r: 1.5 + Math.random() * 3, a: Math.random() * Math.PI * 2 });
+      // Realistic Sunny dust motes + diagonal lens flare bokeh orbs
+      for (let i = 0; i < 42; i++) {
+        particles.push({ x: Math.random() * w, y: Math.random() * h, r: 1.2 + Math.random() * 2.5, a: Math.random() * 6.28, vx: 0.15 + Math.random() * 0.25, vy: -0.15 + Math.random() * 0.3 });
       }
     }
   }
@@ -126,45 +295,74 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
     wCtx.clearRect(0, 0, w, h);
 
     if (activeWeather === "rainy") {
-      wCtx.strokeStyle = "rgba(186, 230, 253, 0.32)";
+      wCtx.strokeStyle = "rgba(186, 230, 253, 0.34)";
       wCtx.lineWidth = 1.2;
       wCtx.beginPath();
       for (const p of particles) {
         wCtx.moveTo(p.x, p.y);
         wCtx.lineTo(p.x - 3, p.y + p.len);
-        p.x -= 1.2;
-        p.y += p.sp;
+        p.x -= 1.2; p.y += p.sp;
         if (p.y > h) { p.y = -20; p.x = Math.random() * (w + 40); }
       }
       wCtx.stroke();
     } else if (activeWeather === "winter") {
-      wCtx.fillStyle = "rgba(240, 249, 255, 0.78)";
+      wCtx.fillStyle = "rgba(240, 249, 255, 0.8)";
       for (const p of particles) {
-        wCtx.beginPath();
-        wCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        wCtx.fill();
-        p.x += p.vx + Math.sin(p.y * 0.02) * 0.35;
-        p.y += p.vy;
+        wCtx.beginPath(); wCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2); wCtx.fill();
+        p.x += p.vx + Math.sin(p.y * 0.02) * 0.35; p.y += p.vy;
         if (p.y >= h - 4) {
           const idx = Math.max(0, Math.min(snowDriftPile.length - 1, Math.floor(p.x / 10)));
           if (snowDriftPile[idx] < 16) snowDriftPile[idx] += 0.25;
           p.y = -8; p.x = Math.random() * w;
         }
       }
-      // Subtle snow accumulation along bottom
       wCtx.fillStyle = "rgba(224, 242, 254, 0.28)";
-      for (let i = 0; i < snowDriftPile.length; i++) {
-        wCtx.fillRect(i * 10, h - snowDriftPile[i], 11, snowDriftPile[i]);
-      }
+      for (let i = 0; i < snowDriftPile.length; i++) wCtx.fillRect(i * 10, h - snowDriftPile[i], 11, snowDriftPile[i]);
     } else {
-      // Sunny golden motes + subtle sun rays
-      for (const p of particles) {
-        p.a += 0.02;
-        const alpha = 0.14 + Math.abs(Math.sin(p.a)) * 0.26;
-        wCtx.fillStyle = `rgba(253, 224, 71, ${alpha})`;
+      // REALISTIC VOLUMETRIC SUNBEAMS (GOD RAYS) + LENS FLARE BOKEH + GOLDEN MOTES
+      sunRayAngle += 0.004;
+      const sx = w * 0.84, sy = 40;
+      const rayAngles = [2.25, 2.48, 2.72, 2.95, 3.18];
+      rayAngles.forEach((baseA, idx) => {
+        const a = baseA + Math.sin(sunRayAngle + idx) * 0.035;
+        const spread = 0.065 + (idx % 2) * 0.03;
+        const len = Math.max(w, h) * 1.4;
+        const grad = wCtx.createLinearGradient(sx, sy, sx + Math.cos(a) * len, sy + Math.sin(a) * len);
+        grad.addColorStop(0, "rgba(254, 240, 138, 0.14)");
+        grad.addColorStop(0.45, "rgba(251, 191, 36, 0.05)");
+        grad.addColorStop(1, "rgba(251, 191, 36, 0)");
+        wCtx.fillStyle = grad;
         wCtx.beginPath();
-        wCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        wCtx.moveTo(sx, sy);
+        wCtx.lineTo(sx + Math.cos(a - spread) * len, sy + Math.sin(a - spread) * len);
+        wCtx.lineTo(sx + Math.cos(a + spread) * len, sy + Math.sin(a + spread) * len);
+        wCtx.closePath();
         wCtx.fill();
+      });
+
+      // Diagonal camera lens flare bokeh circles across screen
+      const flares = [
+        { t: 0.22, r: 34, c: "rgba(254, 240, 138, 0.09)" },
+        { t: 0.38, r: 18, c: "rgba(251, 146, 60, 0.11)" },
+        { t: 0.56, r: 52, c: "rgba(125, 211, 252, 0.07)" },
+        { t: 0.72, r: 24, c: "rgba(253, 224, 71, 0.08)" }
+      ];
+      flares.forEach((fl) => {
+        const fx = sx - fl.t * (w * 0.68);
+        const fy = sy + fl.t * (h * 0.68);
+        wCtx.fillStyle = fl.c;
+        wCtx.beginPath();
+        wCtx.arc(fx, fy, fl.r, 0, Math.PI * 2);
+        wCtx.fill();
+      });
+
+      // Warm golden dust motes
+      for (const p of particles) {
+        p.a += 0.025; p.x += p.vx; p.y += p.vy;
+        if (p.x > w) p.x = 0; if (p.y > h) p.y = 0; if (p.y < 0) p.y = h;
+        const alpha = 0.18 + Math.abs(Math.sin(p.a)) * 0.32;
+        wCtx.fillStyle = `rgba(254, 240, 138, ${alpha})`;
+        wCtx.beginPath(); wCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2); wCtx.fill();
       }
     }
     requestAnimationFrame(renderWeatherLoop);
@@ -184,7 +382,7 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   requestAnimationFrame(renderWeatherLoop);
 
   // =========================================================================
-  // B. PAGE 1: 12-HOUR CLOCK + MILLISECONDS + TRANSFORMERS TRIGGER
+  // C. PAGE 1: 12-HOUR CLOCK (SMALL SECONDS) + TRANSFORMERS EMBLEM
   // =========================================================================
   function tickClock() {
     if (!isLocked) { clockRaf = null; return; }
@@ -196,7 +394,8 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
     const ms = "." + String(now.getMilliseconds()).padStart(3, "0");
     const ampm = rawH >= 12 ? "PM" : "AM";
 
-    clockTimeEl.textContent = `${h12}:${m}:${s}`;
+    clockHmEl.textContent = `${h12}:${m}`;
+    clockSecEl.textContent = `:${s}`;
     clockAmpmEl.textContent = ampm;
     clockMsEl.textContent = ms;
     clockDateEl.textContent = now.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
@@ -226,7 +425,7 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   });
 
   // =========================================================================
-  // C. VERTICAL SCROLL UP/DOWN + HORIZONTAL ARROWS
+  // D. VERTICAL SCROLL UP/DOWN + ENGINE ON WHEN ENTERING PAGE 2
   // =========================================================================
   function goToPage(idx) {
     currentPageIdx = Math.max(0, Math.min(vSections.length - 1, idx));
@@ -237,9 +436,15 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   scrollDownBtn.addEventListener("click", () => goToPage(currentPageIdx + 1));
   pageDots.forEach((dot) => dot.addEventListener("click", () => goToPage(Number(dot.dataset.page) || 0)));
 
+  let prevSectionIdx = 0;
   decoyView.addEventListener("scroll", () => {
     currentPageIdx = Math.round(decoyView.scrollTop / (window.innerHeight || 1));
     pageDots.forEach((d, i) => d.classList.toggle("active", i === currentPageIdx));
+    if (currentPageIdx !== prevSectionIdx) {
+      prevSectionIdx = currentPageIdx;
+      if (currentPageIdx === 1) turnEngineOn();
+      else if (engineRunning) turnEngineOff();
+    }
   }, { passive: true });
 
   document.querySelectorAll(".h-arrow").forEach((btn) => {
@@ -251,24 +456,25 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
     });
   });
 
-  document.querySelectorAll(".h-snap-track").forEach((track) => {
-    track.addEventListener("wheel", (e) => {
-      if (e.shiftKey && Math.abs(e.deltaY) > 0) {
-        e.preventDefault();
-        track.scrollBy({ left: e.deltaY > 0 ? track.clientWidth : -track.clientWidth, behavior: "smooth" });
+  // =========================================================================
+  // E. PAGE 3 TOOLS (WITH MERCEDES / BMW SOUNDS ON CLICK, KEYPAD & HOVER)
+  // =========================================================================
+  let lastHoverSound = 0;
+  document.querySelectorAll(".tool-hover-sound, #calc-widget").forEach((w) => {
+    w.addEventListener("mouseenter", () => {
+      const now = Date.now();
+      if (now - lastHoverSound > 450) {
+        lastHoverSound = now;
+        playEngineRev(Math.random() > 0.5 ? "bmw" : "mercedes", 0.14);
       }
-    }, { passive: false });
+    });
   });
 
-  // =========================================================================
-  // D. PAGE 3 TOOLS: CALCULATOR (WITH LAPTOP KEYPAD), COMPASS, TIMER, WEATHER
-  // =========================================================================
   const calcWidget = document.getElementById("calc-widget");
   const calcKbBadge = document.getElementById("calc-kb-badge");
   const calcExprEl = document.getElementById("calc-expr");
   const calcResEl = document.getElementById("calc-res");
-  let calcStr = "";
-  let calcFocused = false;
+  let calcStr = "", calcFocused = false;
 
   function evalCalc(expr) {
     const clean = expr.replace(/[^0-9+\-*/.%()]/g, "");
@@ -281,6 +487,7 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   }
 
   function handleCalcKey(k) {
+    playEngineRev(k === "=" ? "mercedes" : "bmw", k === "=" ? 0.35 : 0.13);
     if (k === "C") { calcStr = ""; calcExprEl.textContent = "0"; calcResEl.textContent = "0"; }
     else if (k === "BS") { calcStr = calcStr.slice(0, -1); calcExprEl.textContent = calcStr || "0"; }
     else if (k === "=") {
@@ -290,7 +497,6 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
     } else {
       calcStr += k;
       calcExprEl.textContent = calcStr;
-      // Live preview calculation if expression ends with digit
       if (/[0-9)]$/.test(calcStr)) {
         const preview = evalCalc(calcStr);
         if (preview !== "Error") calcResEl.textContent = preview;
@@ -315,30 +521,24 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   });
 
   document.addEventListener("keydown", (e) => {
-    if (isLocked || !unlockModal.classList.contains("hidden")) return;
+    if (!lightbox.classList.contains("hidden")) {
+      if (e.key === "Escape") closeLightbox();
+      else if (e.key === "ArrowLeft") stepLightbox(-1);
+      else if (e.key === "ArrowRight") stepLightbox(1);
+      return;
+    }
+    if (!unlockModal.classList.contains("hidden")) {
+      if (e.key === "Escape") closeUnlockModal();
+      return;
+    }
+    if (!isLocked) return;
     if (e.target && e.target.matches("input, textarea")) return;
 
-    // Laptop keyboard/numpad for Calculator when active or on Page 3
     if (calcFocused || currentPageIdx === 2) {
-      if (/^[0-9+\-*/.%()]$/.test(e.key)) {
-        e.preventDefault();
-        handleCalcKey(e.key);
-        return;
-      }
-      if (e.key === "Enter" || e.key === "=") {
-        e.preventDefault();
-        handleCalcKey("=");
-        return;
-      }
-      if (e.key === "Backspace") {
-        e.preventDefault();
-        handleCalcKey("BS");
-        return;
-      }
-      if (e.key === "Escape" || e.key.toLowerCase() === "c") {
-        handleCalcKey("C");
-        return;
-      }
+      if (/^[0-9+\-*/.%()]$/.test(e.key)) { e.preventDefault(); handleCalcKey(e.key); return; }
+      if (e.key === "Enter" || e.key === "=") { e.preventDefault(); handleCalcKey("="); return; }
+      if (e.key === "Backspace") { e.preventDefault(); handleCalcKey("BS"); return; }
+      if (e.key === "Escape" || e.key.toLowerCase() === "c") { handleCalcKey("C"); return; }
     }
 
     if (e.key === "ArrowDown") { e.preventDefault(); goToPage(currentPageIdx + 1); }
@@ -360,12 +560,11 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   }
   compassSlider.addEventListener("input", () => setCompassHeading(Number(compassSlider.value)));
   function handleOrientation(e) {
-    const heading = typeof e.webkitCompassHeading === "number"
-      ? e.webkitCompassHeading
-      : (typeof e.alpha === "number" ? 360 - e.alpha : null);
-    if (heading !== null) setCompassHeading(heading);
+    const h = typeof e.webkitCompassHeading === "number" ? e.webkitCompassHeading : (typeof e.alpha === "number" ? 360 - e.alpha : null);
+    if (h !== null) setCompassHeading(h);
   }
   compassSensorBtn.addEventListener("click", async () => {
+    playEngineRev("bmw", 0.2);
     if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
       try { const p = await DeviceOrientationEvent.requestPermission(); if (p === "granted") window.addEventListener("deviceorientation", handleOrientation, true); } catch {}
     } else if ("ondeviceorientationabsolute" in window) {
@@ -388,18 +587,9 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   let timerRem = 300, timerInterval = null;
 
   function renderTimer() { timerDisplay.textContent = `${String(Math.floor(timerRem / 60)).padStart(2, "0")}:${String(timerRem % 60).padStart(2, "0")}`; }
-  function beepChime() {
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator(), g = ctx.createGain();
-      osc.type = "sine"; osc.frequency.value = 880;
-      g.gain.setValueAtTime(0.18, ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
-      osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.55);
-    } catch {}
-  }
   document.querySelectorAll(".timer-presets [data-sec]").forEach((b) => {
     b.addEventListener("click", () => {
+      playEngineRev("bmw", 0.16);
       clearInterval(timerInterval); timerInterval = null; timerStartBtn.textContent = "Start";
       timerRem = Number(b.dataset.sec) || 60;
       timerMinInp.value = Math.floor(timerRem / 60); timerSecInp.value = timerRem % 60;
@@ -412,21 +602,26 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
     renderTimer();
   }));
   timerStartBtn.addEventListener("click", () => {
+    playEngineRev("mercedes", 0.28);
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; timerStartBtn.textContent = "Start"; return; }
     if (timerRem <= 0) timerRem = Math.max(1, (Number(timerMinInp.value) || 0) * 60 + (Number(timerSecInp.value) || 0));
     timerStartBtn.textContent = "Pause";
     timerInterval = setInterval(() => {
       timerRem--; renderTimer();
-      if (timerRem <= 0) { clearInterval(timerInterval); timerInterval = null; timerStartBtn.textContent = "Start"; beepChime(); showToast("Timer finished!"); }
+      if (timerRem <= 0) {
+        clearInterval(timerInterval); timerInterval = null; timerStartBtn.textContent = "Start";
+        playEngineRev("bmw", 0.7); showToast("Timer finished!");
+      }
     }, 1000);
   });
   timerResetBtn.addEventListener("click", () => {
+    playEngineRev("bmw", 0.15);
     clearInterval(timerInterval); timerInterval = null; timerStartBtn.textContent = "Start";
     timerRem = (Number(timerMinInp.value) || 0) * 60 + (Number(timerSecInp.value) || 0);
     renderTimer();
   });
 
-  // Weather
+  // Weather Widget
   const weatherForm = document.getElementById("weather-form");
   const weatherCityInp = document.getElementById("weather-city-input");
   const weatherLocBtn = document.getElementById("weather-loc-btn");
@@ -473,7 +668,7 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   fetchWeatherCoords(17.385, 78.4867, "Hyderabad");
 
   // =========================================================================
-  // E. UNLOCK MODAL, SUPABASE CLOUD DRIVE & VIEWER (PASSWORD: 3551)
+  // F. UNLOCK MODAL, SUPABASE CLOUD DRIVE & VIEWER (PASSWORD: 3551)
   // =========================================================================
   function closeUnlockModal() {
     passphraseInput.value = ""; unlockEnvNote.style.display = "none";
@@ -579,7 +774,7 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
       passphraseInput.value = "";
 
       isLocked = false;
-      stopClock(); closeUnlockModal();
+      stopClock(); turnEngineOff(); closeUnlockModal();
       decoyView.classList.add("hidden"); topHeader.classList.add("hidden");
       pageDotsWrap.classList.add("hidden"); weatherCanvas.classList.add("hidden");
       galleryView.classList.remove("hidden"); galleryView.setAttribute("aria-hidden", "false");
@@ -895,14 +1090,6 @@ const MAX_CLOUD_FILE_BYTES = 48 * 1024 * 1024;
   searchInput.addEventListener("input", () => renderFoldersAndGrid());
   refreshBtn.addEventListener("click", () => syncFromCloud());
   document.addEventListener("visibilitychange", () => { if (!isLocked && document.visibilityState === "visible") syncFromCloud(); });
-
-  document.addEventListener("keydown", (e) => {
-    if (!lightbox.classList.contains("hidden")) {
-      if (e.key === "Escape") closeLightbox();
-      else if (e.key === "ArrowLeft") stepLightbox(-1);
-      else if (e.key === "ArrowRight") stepLightbox(1);
-    } else if (!unlockModal.classList.contains("hidden") && e.key === "Escape") closeUnlockModal();
-  });
 
   let touchX = 0;
   lightbox.addEventListener("touchstart", (e) => { if (e.touches.length === 1) touchX = e.touches[0].clientX; }, { passive: true });
