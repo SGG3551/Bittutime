@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>SGG — Sherela Goutham Goud</title>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
 
@@ -242,7 +242,7 @@
 
   </div>
 
-  <!-- ================= HIDDEN PASSWORD MODAL (3551) ================= -->
+  <!-- ================= HIDDEN PASSWORD MODAL ================= -->
   <div id="unlock-modal" class="hidden" aria-hidden="true">
     <div class="unlock-card" role="dialog" aria-modal="true">
       <button id="unlock-close" class="unlock-close" type="button" aria-label="Close">&times;</button>
@@ -272,7 +272,8 @@
         <div id="drive-new-menu" class="drive-new-menu">
           <button type="button" class="d-menu-item" data-act="new-folder">📂 New Folder</button>
           <div class="d-menu-div"></div>
-          <button type="button" class="d-menu-item" data-act="up-photo">🖼 Upload Photo(s)</button>
+          <button type="button" class="d-menu-item" data-act="up-camera">📷 Take Photo (Camera)</button>
+          <button type="button" class="d-menu-item" data-act="up-photo">🖼 Upload Photo(s) (Media)</button>
           <button type="button" class="d-menu-item" data-act="up-video">🎬 Upload Video(s)</button>
           <button type="button" class="d-menu-item" data-act="up-audio">🎵 Upload Audio(s)</button>
           <button type="button" class="d-menu-item" data-act="up-any">📁 Upload Any Media</button>
@@ -281,6 +282,8 @@
 
       <div class="drive-nav-group">
         <button type="button" class="d-nav-btn active" data-filter="drive"><span>🗂</span><span>My Drive</span></button>
+        <button type="button" class="d-nav-btn" data-filter="recent"><span>🕒</span><span>Recent</span></button>
+        <button type="button" class="d-nav-btn" data-filter="starred"><span>★</span><span>Starred</span></button>
         <button type="button" class="d-nav-btn" data-filter="photo"><span>🖼</span><span>All Photos</span></button>
         <button type="button" class="d-nav-btn" data-filter="video"><span>🎬</span><span>All Videos</span></button>
         <button type="button" class="d-nav-btn" data-filter="audio"><span>🎵</span><span>All Audio</span></button>
@@ -291,6 +294,11 @@
         <button id="sidebar-add-folder-btn" type="button" class="tree-add-btn" title="Create Folder">+</button>
       </div>
       <div id="drive-folder-tree" class="drive-folder-tree"></div>
+
+      <div class="drive-storage-foot">
+        <div class="ds-row"><span>Cloud Storage</span><span id="drive-storage-text">0 B / 1 GB</span></div>
+        <div class="ds-bar"><div id="drive-storage-fill" class="ds-fill"></div></div>
+      </div>
     </aside>
 
     <div class="drive-main">
@@ -307,6 +315,7 @@
         </div>
       </header>
 
+      <input id="camera-input" type="file" accept="image/*" capture="environment" hidden />
       <input id="photo-input" type="file" accept="image/*" multiple hidden />
       <input id="video-input" type="file" accept="video/*" multiple hidden />
       <input id="audio-input" type="file" accept="audio/*" multiple hidden />
@@ -320,20 +329,41 @@
         <div class="drive-breadcrumbs-bar">
           <div id="breadcrumbs" class="breadcrumbs"></div>
           <div class="bc-actions">
+            <select id="sort-select" class="drive-select" aria-label="Sort by">
+              <option value="date-asc">Sort: Oldest (#1, #2...)</option>
+              <option value="date-desc">Sort: Newest First</option>
+              <option value="name-asc">Sort: Name (A–Z)</option>
+              <option value="name-desc">Sort: Name (Z–A)</option>
+              <option value="size-desc">Sort: Size (Largest)</option>
+              <option value="size-asc">Sort: Size (Smallest)</option>
+              <option value="type-asc">Sort: Type</option>
+            </select>
+            <button id="view-toggle-btn" type="button" class="btn btn-secondary">☰ List</button>
             <button id="new-subfolder-btn" type="button" class="btn btn-secondary">+ New Folder</button>
-            <button id="upload-current-btn" type="button" class="btn btn-primary">+ Upload to This Folder</button>
+            <button id="upload-current-btn" type="button" class="btn btn-primary">+ Upload</button>
           </div>
         </div>
 
         <div class="active-target-pill">
           Uploading into: <strong id="current-upload-target">My Drive</strong>
-          <span class="target-hint">(or click the <strong>+</strong> button on any folder below to upload directly into it)</span>
+          <span class="target-hint">(or click the <strong>+</strong> button on any folder below)</span>
+        </div>
+
+        <div id="bulk-bar" class="bulk-bar hidden">
+          <span id="bulk-count">0 selected</span>
+          <div class="bulk-btns">
+            <button id="bulk-select-all" type="button" class="btn btn-secondary">Select All</button>
+            <button id="bulk-move" type="button" class="btn btn-secondary">Move</button>
+            <button id="bulk-download" type="button" class="btn btn-secondary">⬇ Download</button>
+            <button id="bulk-delete" type="button" class="btn btn-danger">Delete</button>
+            <button id="bulk-clear" type="button" class="btn btn-secondary">✕</button>
+          </div>
         </div>
 
         <div class="upload-channels">
           <button id="add-photo-btn" type="button" class="channel-card">
-            <span class="ch-icon">🖼</span>
-            <div><div class="ch-title">+ Upload Photos</div><div class="ch-sub">Pick, drag-drop, or Ctrl+V</div></div>
+            <span class="ch-icon">📷</span>
+            <div><div class="ch-title">+ Upload Photos</div><div class="ch-sub">Choose Camera or Media Gallery</div></div>
           </button>
           <button id="add-video-btn" type="button" class="channel-card">
             <span class="ch-icon">🎬</span>
@@ -350,14 +380,43 @@
     </div>
   </section>
 
-  <!-- ================= CREATE FOLDER MODAL ================= -->
+  <!-- ================= PHOTO SOURCE PICKER (CAMERA vs MEDIA) ================= -->
+  <div id="photo-source-modal" class="hidden" aria-hidden="true">
+    <div class="unlock-card" role="dialog" aria-modal="true">
+      <button id="ps-close" class="unlock-close" type="button" aria-label="Close">&times;</button>
+      <div class="unlock-title">Upload Photo Into <span id="ps-folder-label" style="color:#fff;">My Drive</span></div>
+      <div class="source-choice-grid">
+        <button id="ps-camera-btn" type="button" class="source-choice-btn">
+          <span class="sc-ico">📷</span><strong>Camera</strong><span>Take photo live</span>
+        </button>
+        <button id="ps-media-btn" type="button" class="source-choice-btn">
+          <span class="sc-ico">🖼</span><strong>Media Gallery</strong><span>Choose existing photos</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LIVE WEBCAM MODAL (LAPTOP CAMERA) ================= -->
+  <div id="webcam-modal" class="hidden" aria-hidden="true">
+    <div class="unlock-card" style="max-width:460px;" role="dialog" aria-modal="true">
+      <button id="wc-close" class="unlock-close" type="button" aria-label="Close">&times;</button>
+      <div class="unlock-title">Camera Capture</div>
+      <video id="wc-video" autoplay playsinline style="width:100%; border-radius:10px; background:#000; max-height:300px; object-fit:cover;"></video>
+      <div style="display:flex; gap:0.5rem; margin-top:0.75rem;">
+        <button id="wc-snap-btn" type="button" class="btn btn-primary" style="flex:1; justify-content:center;">📷 Snap &amp; Upload</button>
+        <button id="wc-fallback-btn" type="button" class="btn btn-secondary">Pick File</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DRIVE ACTION MODAL ================= -->
   <div id="folder-modal" class="hidden" aria-hidden="true">
     <div class="unlock-card" role="dialog" aria-modal="true">
       <button id="folder-modal-close" class="unlock-close" type="button" aria-label="Close">&times;</button>
       <div class="unlock-title" id="folder-modal-title">New Folder</div>
       <form id="folder-modal-form" autocomplete="off">
-        <input id="folder-name-input" type="text" placeholder="Enter folder name..." autocomplete="off" />
-        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:0.75rem; margin-top:0.65rem;">Create Folder</button>
+        <div id="folder-modal-body"><input id="folder-name-input" type="text" placeholder="Enter name..." autocomplete="off" /></div>
+        <button id="folder-modal-submit" type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:0.75rem; margin-top:0.75rem;">Confirm</button>
       </form>
     </div>
   </div>
@@ -396,6 +455,6 @@
   <div id="toast-stack" class="toast-stack"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
