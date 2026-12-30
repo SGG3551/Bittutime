@@ -4,10 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>SGG — Sherela Goutham Goud</title>
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
+  <!-- DYNAMIC WEATHER CANVAS OVERLAY (Rain, Snow, Sun Rays) -->
   <canvas id="weather-canvas" aria-hidden="true"></canvas>
   <div id="sunny-orb" class="sunny-orb" aria-hidden="true"></div>
 
@@ -25,7 +26,9 @@
           </g>
           <circle cx="24" cy="24" r="3.5" fill="#f8fafc"/>
         </svg>
-        <div class="mist-spray" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="mist-spray" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
       </div>
 
       <div class="sgg-wrap">
@@ -52,11 +55,14 @@
 
   <!-- ================= MULTI-PAGE SHOWCASE ================= -->
   <div id="decoy-view" class="vertical-snap">
+
+    <!-- PAGE 1: BLACK MERCEDES <---> WHITE MERCEDES -->
     <section id="page-1" class="v-section">
       <div id="row1-track" class="h-snap-track">
         <div class="h-panel merc-slide merc-black"></div>
         <div class="h-panel merc-slide merc-white"></div>
       </div>
+
       <div class="bg-vignette" aria-hidden="true"></div>
 
       <div class="page1-foreground">
@@ -78,6 +84,7 @@
           </ul>
         </div>
 
+        <!-- Engine Start Button at Bottom-Left of Page 1 -->
         <button id="engine-start-btn" type="button" class="p1-engine-btn" aria-label="Start Engine">
           <span class="engine-label">ENGINE</span>
           <span id="engine-btn-state" class="engine-sub">START</span>
@@ -86,16 +93,20 @@
         <button type="button" class="h-arrow h-arrow-left" data-scroll-target="row1-track" data-dir="-1" aria-label="Black Mercedes">&#8249;</button>
         <button type="button" class="h-arrow h-arrow-right" data-scroll-target="row1-track" data-dir="1" aria-label="White Mercedes">&#8250;</button>
 
+        <!-- Transformers Emblem (Double-click/tap within 1s to open 3551 Drive) -->
         <button id="corner-trigger" type="button" tabindex="-1" aria-label="Emblem">
           <svg class="tf-emblem" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="chromeGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#f8fafc"/><stop offset="45%" stop-color="#94a3b8"/>
-                <stop offset="75%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#475569"/>
+                <stop offset="0%" stop-color="#f8fafc"/>
+                <stop offset="45%" stop-color="#94a3b8"/>
+                <stop offset="75%" stop-color="#e2e8f0"/>
+                <stop offset="100%" stop-color="#475569"/>
               </linearGradient>
             </defs>
             <path d="M12 10L25 18L32 10L39 18L52 10L48 30L42 42L32 54L22 42L16 30L12 10Z" stroke="url(#chromeGrad)" stroke-width="2.4" fill="rgba(148,163,184,0.12)" stroke-linejoin="round"/>
-            <path d="M18 22L28 28L25 32L18 28Z" fill="url(#chromeGrad)"/><path d="M46 22L36 28L39 32L46 28Z" fill="url(#chromeGrad)"/>
+            <path d="M18 22L28 28L25 32L18 28Z" fill="url(#chromeGrad)"/>
+            <path d="M46 22L36 28L39 32L46 28Z" fill="url(#chromeGrad)"/>
             <path d="M27 37L32 45L37 37H27Z" stroke="url(#chromeGrad)" stroke-width="2" fill="rgba(226,232,240,0.2)"/>
             <path d="M32 10V26M23 18L26 26M41 18L38 26" stroke="url(#chromeGrad)" stroke-width="1.8" stroke-linecap="round"/>
           </svg>
@@ -103,71 +114,138 @@
       </div>
     </section>
 
+    <!-- PAGE 2: 5 TRANSFORMERS BACKGROUND IMAGES + CAN'T HURT ME <---> CHANAKYA NEETI -->
     <section id="page-2" class="v-section page-2-section">
+      <!-- 5 Transformers Background Slides -->
       <div class="p2-tf-slides" aria-hidden="true">
-        <div class="p2-tf-slide p2-tf-1 active"></div><div class="p2-tf-slide p2-tf-2"></div>
-        <div class="p2-tf-slide p2-tf-3"></div><div class="p2-tf-slide p2-tf-4"></div><div class="p2-tf-slide p2-tf-5"></div>
+        <div class="p2-tf-slide p2-tf-1 active"></div>
+        <div class="p2-tf-slide p2-tf-2"></div>
+        <div class="p2-tf-slide p2-tf-3"></div>
+        <div class="p2-tf-slide p2-tf-4"></div>
+        <div class="p2-tf-slide p2-tf-5"></div>
       </div>
       <div class="bg-vignette p2-vig" aria-hidden="true"></div>
 
       <div id="row2-track" class="h-snap-track p2-layer">
+        <!-- PAGE 2A: CAN'T HURT ME -->
         <div class="h-panel tf-page">
           <div class="tf-card">
-            <div class="tf-card-head"><span class="tf-crest">◆</span><h2>CAN'T HURT ME</h2><span class="tf-crest">◆</span></div>
+            <div class="tf-card-head">
+              <span class="tf-crest">◆</span>
+              <h2>CAN'T HURT ME</h2>
+              <span class="tf-crest">◆</span>
+            </div>
             <ol class="tf-list">
-              <li>Comfort zone is the biggest enemy of your growth.</li><li>Your mind gives up before your body does.</li>
-              <li>Learn to train and harden your body on a daily basis.</li><li>You can do even what you cannot imagine.</li>
-              <li>Your discipline is more powerful than your motivation.</li><li>Learn to challenge your limits daily.</li>
-              <li>Every day, do something that is extremely difficult.</li><li>Learn to turn your weakness into power.</li>
-              <li>There are no shortcuts to hard work.</li><li>The more you run away from fear, the more it will make you weak.</li>
-              <li>A strong-minded person never makes excuses.</li><li>Consistency beats talent, all the time.</li>
-              <li>People with a weak mindset fail to even see the opportunity.</li><li>Whether you win or lose in life, it's your choice.</li>
-              <li>If your mind is not under your control, take action against it.</li><li>Respect yourself first, and then the world will.</li>
-              <li>The task that seems difficult to you is essential for you.</li><li>Your brain is wired to distract you.</li>
+              <li>Comfort zone is the biggest enemy of your growth.</li>
+              <li>Your mind gives up before your body does.</li>
+              <li>Learn to train and harden your body on a daily basis.</li>
+              <li>You can do even what you cannot imagine.</li>
+              <li>Your discipline is more powerful than your motivation.</li>
+              <li>Learn to challenge your limits daily.</li>
+              <li>Every day, do something that is extremely difficult.</li>
+              <li>Learn to turn your weakness into power.</li>
+              <li>There are no shortcuts to hard work.</li>
+              <li>The more you run away from fear, the more it will make you weak.</li>
+              <li>A strong-minded person never makes excuses.</li>
+              <li>Consistency beats talent, all the time.</li>
+              <li>People with a weak mindset fail to even see the opportunity.</li>
+              <li>Whether you win or lose in life, it's your choice.</li>
+              <li>If your mind is not under your control, take action against it.</li>
+              <li>Respect yourself first, and then the world will.</li>
+              <li>The task that seems difficult to you is essential for you.</li>
+              <li>Your brain is wired to distract you.</li>
               <li>Your brain should be under your control, not the other way around.</li>
             </ol>
           </div>
-          <button type="button" class="h-arrow h-arrow-right" data-scroll-target="row2-track" data-dir="1" aria-label="Chanakya Neeti">&#8250;</button>
+          <button type="button" class="h-arrow h-arrow-right" data-scroll-target="row2-track" data-dir="1" aria-label="Next: Chanakya Neeti">&#8250;</button>
         </div>
 
+        <!-- PAGE 2B (SWIPE RIGHT): CHANAKYA NEETI -->
         <div class="h-panel tf-page">
-          <button type="button" class="h-arrow h-arrow-left" data-scroll-target="row2-track" data-dir="-1" aria-label="Can't Hurt Me">&#8249;</button>
+          <button type="button" class="h-arrow h-arrow-left" data-scroll-target="row2-track" data-dir="-1" aria-label="Back to Can't Hurt Me">&#8249;</button>
           <div class="tf-card">
-            <div class="tf-card-head"><span class="tf-crest">◆</span><h2>CHANAKYA NEETI</h2><span class="tf-crest">◆</span></div>
+            <div class="tf-card-head">
+              <span class="tf-crest">◆</span>
+              <h2>CHANAKYA NEETI</h2>
+              <span class="tf-crest">◆</span>
+            </div>
             <ol class="tf-list">
-              <li>Don't be too straightforward.</li><li>Keep your plans secret.</li><li>Learn from others' mistakes.</li>
-              <li>Test friends in tough times.</li><li>Beware of sweet talkers.</li><li>Think before you start.</li>
-              <li>Education is your best friend.</li><li>Save money for hard times.</li><li>Control your anger.</li>
-              <li>Never show your weakness.</li><li>Choose your company wisely.</li><li>Leave where there is no respect.</li>
-              <li>Face your fear.</li><li>Give your full effort.</li><li>Your goodness spreads farther.</li>
+              <li>Don't be too straightforward.</li>
+              <li>Keep your plans secret.</li>
+              <li>Learn from others' mistakes.</li>
+              <li>Test friends in tough times.</li>
+              <li>Beware of sweet talkers.</li>
+              <li>Think before you start.</li>
+              <li>Education is your best friend.</li>
+              <li>Save money for hard times.</li>
+              <li>Control your anger.</li>
+              <li>Never show your weakness.</li>
+              <li>Choose your company wisely.</li>
+              <li>Leave where there is no respect.</li>
+              <li>Face your fear.</li>
+              <li>Give your full effort.</li>
+              <li>Your goodness spreads farther.</li>
             </ol>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- PAGE 3: TOOLS (CALCULATOR, COMPASS, TIMER, WEATHER) -->
     <section id="page-3" class="v-section page-3-section">
       <div class="bg-vignette" aria-hidden="true"></div>
       <div class="page-3-inner">
         <div class="tools-grid">
+
+          <!-- 1. CALCULATOR -->
           <div id="calc-widget" class="glass-widget" tabindex="0">
-            <div class="widget-head"><span>Calculator</span><span id="calc-kb-badge" class="kb-hint">Click to type</span></div>
-            <div class="calc-display"><div id="calc-expr" class="calc-expr">0</div><div id="calc-res" class="calc-res">0</div></div>
+            <div class="widget-head">
+              <span>Calculator</span>
+              <span id="calc-kb-badge" class="kb-hint">Click to type</span>
+            </div>
+            <div class="calc-display">
+              <div id="calc-expr" class="calc-expr">0</div>
+              <div id="calc-res" class="calc-res">0</div>
+            </div>
             <div class="calc-keys">
-              <button type="button" class="ck fn" data-k="C">C</button><button type="button" class="ck fn" data-k="BS">⌫</button><button type="button" class="ck fn" data-k="%">%</button><button type="button" class="ck op" data-k="/">÷</button>
-              <button type="button" class="ck" data-k="7">7</button><button type="button" class="ck" data-k="8">8</button><button type="button" class="ck" data-k="9">9</button><button type="button" class="ck op" data-k="*">×</button>
-              <button type="button" class="ck" data-k="4">4</button><button type="button" class="ck" data-k="5">5</button><button type="button" class="ck" data-k="6">6</button><button type="button" class="ck op" data-k="-">−</button>
-              <button type="button" class="ck" data-k="1">1</button><button type="button" class="ck" data-k="2">2</button><button type="button" class="ck" data-k="3">3</button><button type="button" class="ck op" data-k="+">+</button>
-              <button type="button" class="ck zero" data-k="0">0</button><button type="button" class="ck" data-k=".">.</button><button type="button" class="ck eq" data-k="=">=</button>
+              <button type="button" class="ck fn" data-k="C">C</button>
+              <button type="button" class="ck fn" data-k="BS">⌫</button>
+              <button type="button" class="ck fn" data-k="%">%</button>
+              <button type="button" class="ck op" data-k="/">÷</button>
+              <button type="button" class="ck" data-k="7">7</button>
+              <button type="button" class="ck" data-k="8">8</button>
+              <button type="button" class="ck" data-k="9">9</button>
+              <button type="button" class="ck op" data-k="*">×</button>
+              <button type="button" class="ck" data-k="4">4</button>
+              <button type="button" class="ck" data-k="5">5</button>
+              <button type="button" class="ck" data-k="6">6</button>
+              <button type="button" class="ck op" data-k="-">−</button>
+              <button type="button" class="ck" data-k="1">1</button>
+              <button type="button" class="ck" data-k="2">2</button>
+              <button type="button" class="ck" data-k="3">3</button>
+              <button type="button" class="ck op" data-k="+">+</button>
+              <button type="button" class="ck zero" data-k="0">0</button>
+              <button type="button" class="ck" data-k=".">.</button>
+              <button type="button" class="ck eq" data-k="=">=</button>
             </div>
           </div>
 
+          <!-- 2. COMPASS -->
           <div class="glass-widget tool-hover-sound">
-            <div class="widget-head"><span>Compass</span><button id="compass-sensor-btn" type="button" class="mini-pill-btn">Sensor</button></div>
+            <div class="widget-head">
+              <span>Compass</span>
+              <button id="compass-sensor-btn" type="button" class="mini-pill-btn">Sensor</button>
+            </div>
             <div class="compass-wrap">
               <div class="compass-ring">
-                <span class="c-dir n">N</span><span class="c-dir e">E</span><span class="c-dir s">S</span><span class="c-dir w">W</span>
-                <div id="compass-needle" class="compass-needle"><div class="needle-n"></div><div class="needle-s"></div></div>
+                <span class="c-dir n">N</span>
+                <span class="c-dir e">E</span>
+                <span class="c-dir s">S</span>
+                <span class="c-dir w">W</span>
+                <div id="compass-needle" class="compass-needle">
+                  <div class="needle-n"></div>
+                  <div class="needle-s"></div>
+                </div>
                 <div class="compass-center"></div>
               </div>
               <div id="compass-readout" class="compass-readout">0° N</div>
@@ -175,6 +253,7 @@
             </div>
           </div>
 
+          <!-- 3. TIMER -->
           <div class="glass-widget tool-hover-sound">
             <div class="widget-head">Timer</div>
             <div id="timer-display" class="timer-display">05:00</div>
@@ -184,7 +263,8 @@
               <button type="button" class="mini-pill-btn" data-sec="600">10m</button>
             </div>
             <div class="timer-inputs">
-              <input id="timer-min" type="number" min="0" max="999" value="5" aria-label="Minutes" /><span>:</span>
+              <input id="timer-min" type="number" min="0" max="999" value="5" aria-label="Minutes" />
+              <span>:</span>
               <input id="timer-sec" type="number" min="0" max="59" value="0" aria-label="Seconds" />
             </div>
             <div class="timer-actions">
@@ -193,8 +273,12 @@
             </div>
           </div>
 
+          <!-- 4. WEATHER -->
           <div class="glass-widget tool-hover-sound">
-            <div class="widget-head"><span>Weather</span><button id="weather-loc-btn" type="button" class="mini-pill-btn">GPS</button></div>
+            <div class="widget-head">
+              <span>Weather</span>
+              <button id="weather-loc-btn" type="button" class="mini-pill-btn">GPS</button>
+            </div>
             <form id="weather-form" class="weather-search">
               <input id="weather-city-input" type="text" placeholder="City (e.g. Hyderabad)" />
               <button type="submit" class="mini-pill-btn">Go</button>
@@ -205,12 +289,14 @@
               <div id="weather-meta" class="weather-meta">Wind: -- km/h • Humidity: --%</div>
             </div>
           </div>
+
         </div>
       </div>
     </section>
+
   </div>
 
-  <!-- ================= HIDDEN PASSWORD MODAL ================= -->
+  <!-- ================= HIDDEN PASSWORD MODAL (3551) ================= -->
   <div id="unlock-modal" class="hidden" aria-hidden="true">
     <div class="unlock-card" role="dialog" aria-modal="true">
       <button id="unlock-close" class="unlock-close" type="button" aria-label="Close">&times;</button>
@@ -223,202 +309,69 @@
     </div>
   </div>
 
-  <!-- ================= GOOGLE DRIVE-STYLE CLOUD VAULT ================= -->
+  <!-- ================= SHARED MULTI-DEVICE CLOUD DRIVE ================= -->
   <section id="gallery-view" class="hidden" aria-hidden="true">
-    <div id="drive-drawer-bg" class="drive-drawer-bg"></div>
+    <header class="topbar">
+      <div class="top-left">
+        <span id="sync-badge" class="sync-badge"><span class="sync-dot"></span>Live Sync</span>
+        <input id="search-input" class="search-box" type="search" placeholder="Search files..." />
+      </div>
+      <div class="top-actions">
+        <button id="refresh-btn" type="button" class="btn btn-secondary">↻ Sync</button>
+        <button id="download-all-btn" type="button" class="btn btn-secondary">⬇ Download All</button>
+        <button id="lock-btn" type="button" class="btn btn-danger">Lock &amp; Hide</button>
+      </div>
+    </header>
 
-    <aside id="drive-sidebar" class="drive-sidebar">
-      <div class="drive-brand">
-        <div class="drive-logo">▲</div>
-        <div><h3>My Cloud Drive</h3><span>Encrypted • 50 GB</span></div>
+    <input id="photo-input" type="file" accept="image/*" multiple hidden />
+    <input id="video-input" type="file" accept="video/*" multiple hidden />
+    <input id="audio-input" type="file" accept="audio/*" multiple hidden />
+
+    <div class="workspace">
+      <div id="setup-banner" class="setup-banner hidden">
+        <strong>Supabase not configured:</strong> Open <code>app.js</code> and paste your keys.
       </div>
 
-      <div class="drive-new-wrap">
-        <button id="drive-new-btn" type="button" class="drive-new-btn"><span class="plus-badge">+</span><span>New</span></button>
-        <div id="drive-new-menu" class="drive-new-menu">
-          <button type="button" class="d-menu-item" data-act="new-folder">📂 New Folder</button>
-          <div class="d-menu-div"></div>
-          <button type="button" class="d-menu-item" data-act="up-camera">📷 Take Photo (Camera)</button>
-          <button type="button" class="d-menu-item" data-act="up-photo">🖼 Upload Photo(s) (Media)</button>
-          <button type="button" class="d-menu-item" data-act="up-video">🎬 Upload Video(s)</button>
-          <button type="button" class="d-menu-item" data-act="up-audio">🎵 Upload Audio(s)</button>
-          <button type="button" class="d-menu-item" data-act="up-any">📁 Upload Any Media</button>
+      <div class="upload-channels">
+        <button id="add-photo-btn" type="button" class="channel-card">
+          <span class="ch-icon">🖼</span>
+          <div><div class="ch-title">+ Upload Photos</div><div class="ch-sub">Pick, drag-drop, or Ctrl+V</div></div>
+        </button>
+        <button id="add-video-btn" type="button" class="channel-card">
+          <span class="ch-icon">🎬</span>
+          <div><div class="ch-title">+ Upload Videos</div><div class="ch-sub">MP4, WebM, MOV (max 48 MB)</div></div>
+        </button>
+        <button id="add-audio-btn" type="button" class="channel-card">
+          <span class="ch-icon">🎵</span>
+          <div><div class="ch-title">+ Upload Audio</div><div class="ch-sub">MP3, WAV, M4A, Voice</div></div>
+        </button>
+      </div>
+
+      <div class="folder-bar">
+        <div id="folder-tabs" class="folder-tabs"></div>
+        <div class="folder-right">
+          <select id="upload-folder-select" class="btn btn-secondary" aria-label="Target folder">
+            <option value="Shared Gallery">Save to: Shared Gallery</option>
+            <option value="Family & Friends">Save to: Family &amp; Friends</option>
+            <option value="Trips">Save to: Trips</option>
+            <option value="Important">Save to: Important</option>
+          </select>
+          <button id="new-folder-btn" type="button" class="btn btn-secondary">+ Folder</button>
+          <span id="photo-count" class="count-text">0 items</span>
         </div>
       </div>
 
-      <div class="drive-nav-group">
-        <button type="button" class="d-nav-btn active" data-filter="drive"><span>🗂</span><span>My Drive</span></button>
-        <button type="button" class="d-nav-btn" data-filter="recent"><span>🕒</span><span>Recent</span></button>
-        <button type="button" class="d-nav-btn" data-filter="starred"><span>★</span><span>Starred</span></button>
-        <button type="button" class="d-nav-btn" data-filter="photo"><span>🖼</span><span>All Photos</span></button>
-        <button type="button" class="d-nav-btn" data-filter="video"><span>🎬</span><span>All Videos</span></button>
-        <button type="button" class="d-nav-btn" data-filter="audio"><span>🎵</span><span>All Audio</span></button>
-      </div>
-
-      <div class="drive-tree-head">
-        <span>ALL FOLDERS</span>
-        <button id="sidebar-add-folder-btn" type="button" class="tree-add-btn" title="Create Folder">+</button>
-      </div>
-      <div id="drive-folder-tree" class="drive-folder-tree"></div>
-
-      <div class="drive-storage-foot">
-        <div class="ds-row"><span>Used: <strong id="drive-storage-text">0 B</strong></span><span>50 GB</span></div>
-        <div class="ds-bar"><div id="drive-storage-fill" class="ds-fill"></div></div>
-        <div id="drive-storage-left" class="ds-left">Remaining: 50.0 GB available</div>
-        <button id="sidebar-change-pw-btn" type="button" class="btn btn-secondary" style="width:100%; justify-content:center; margin-top:0.35rem;">🔑 Change Password</button>
-      </div>
-    </aside>
-
-    <div class="drive-main">
-      <header class="topbar">
-        <div class="top-left">
-          <button id="drive-menu-btn" type="button" class="btn btn-secondary mobile-only" aria-label="Menu">☰</button>
-          <span id="sync-badge" class="sync-badge"><span class="sync-dot"></span>Live Sync</span>
-          <input id="search-input" class="search-box" type="search" placeholder="Search files or folders..." />
-        </div>
-        <div class="top-actions">
-          <button id="refresh-btn" type="button" class="btn btn-secondary">↻ Sync</button>
-          <button id="download-all-btn" type="button" class="btn btn-secondary">⬇ Download All</button>
-          <button id="change-pw-btn" type="button" class="btn btn-secondary">🔑 Change Password</button>
-          <button id="lock-btn" type="button" class="btn btn-danger">Lock &amp; Hide</button>
-        </div>
-      </header>
-
-      <input id="camera-input" type="file" accept="image/*" capture="environment" hidden />
-      <input id="photo-input" type="file" accept="image/*" multiple hidden />
-      <input id="video-input" type="file" accept="video/*" multiple hidden />
-      <input id="audio-input" type="file" accept="audio/*" multiple hidden />
-      <input id="any-input" type="file" accept="image/*,video/*,audio/*" multiple hidden />
-
-      <div class="workspace">
-        <div id="setup-banner" class="setup-banner hidden">
-          <strong>Supabase not configured:</strong> Open <code>app.js</code> and paste your keys.
-        </div>
-
-        <div class="drive-breadcrumbs-bar">
-          <div id="breadcrumbs" class="breadcrumbs"></div>
-          <div class="bc-actions">
-            <select id="sort-select" class="drive-select" aria-label="Sort by">
-              <option value="date-asc">Sort: Oldest (#1, #2...)</option>
-              <option value="date-desc">Sort: Newest First</option>
-              <option value="name-asc">Sort: Name (A–Z)</option>
-              <option value="name-desc">Sort: Name (Z–A)</option>
-              <option value="size-desc">Sort: Size (Largest)</option>
-              <option value="size-asc">Sort: Size (Smallest)</option>
-              <option value="type-asc">Sort: Type</option>
-            </select>
-            <button id="view-toggle-btn" type="button" class="btn btn-secondary">☰ List View</button>
-            <button id="new-subfolder-btn" type="button" class="btn btn-secondary">+ New Folder</button>
-            <button id="upload-current-btn" type="button" class="btn btn-primary">+ Upload</button>
-          </div>
-        </div>
-
-        <div class="active-target-pill">
-          Uploading into: <strong id="current-upload-target">My Drive</strong>
-          <span class="target-hint">(or click <strong>+</strong> on any folder to upload directly into it)</span>
-        </div>
-
-        <div id="bulk-bar" class="bulk-bar hidden">
-          <span id="bulk-count">0 selected</span>
-          <div class="bulk-btns">
-            <button id="bulk-select-all" type="button" class="btn btn-secondary">Select All</button>
-            <button id="bulk-move" type="button" class="btn btn-secondary">Move</button>
-            <button id="bulk-download" type="button" class="btn btn-secondary">⬇ Download</button>
-            <button id="bulk-delete" type="button" class="btn btn-danger">Delete</button>
-            <button id="bulk-clear" type="button" class="btn btn-secondary">✕</button>
-          </div>
-        </div>
-
-        <div class="upload-channels">
-          <button id="add-photo-btn" type="button" class="channel-card">
-            <span class="ch-icon">📷</span>
-            <div><div class="ch-title">+ Upload Photos</div><div class="ch-sub">Choose Camera or Media Gallery</div></div>
-          </button>
-          <button id="add-video-btn" type="button" class="channel-card">
-            <span class="ch-icon">🎬</span>
-            <div><div class="ch-title">+ Upload Videos</div><div class="ch-sub">MP4, WebM, MOV (50 GB Vault)</div></div>
-          </button>
-          <button id="add-audio-btn" type="button" class="channel-card">
-            <span class="ch-icon">🎵</span>
-            <div><div class="ch-title">+ Upload Audio</div><div class="ch-sub">MP3, WAV, M4A, Voice</div></div>
-          </button>
-        </div>
-
-        <div id="drive-content"></div>
-      </div>
+      <div id="photo-grid-wrap"></div>
     </div>
   </section>
-
-  <!-- ================= PHOTO SOURCE PICKER (CAMERA vs MEDIA) ================= -->
-  <div id="photo-source-modal" class="hidden" aria-hidden="true">
-    <div class="unlock-card" role="dialog" aria-modal="true">
-      <button id="ps-close" class="unlock-close" type="button" aria-label="Close">&times;</button>
-      <div class="unlock-title">Upload Photo Into <span id="ps-folder-label" style="color:#fff;">My Drive</span></div>
-      <div class="source-choice-grid">
-        <button id="ps-camera-btn" type="button" class="source-choice-btn"><span class="sc-ico">📷</span><strong>Camera</strong><span>Take photo live</span></button>
-        <button id="ps-media-btn" type="button" class="source-choice-btn"><span class="sc-ico">🖼</span><strong>Media Gallery</strong><span>Choose existing photos</span></button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= LIVE WEBCAM CAPTURE MODAL ================= -->
-  <div id="webcam-modal" class="hidden" aria-hidden="true">
-    <div class="unlock-card" style="max-width:460px;" role="dialog" aria-modal="true">
-      <button id="wc-close" class="unlock-close" type="button" aria-label="Close">&times;</button>
-      <div class="unlock-title">Camera Capture</div>
-      <video id="wc-video" autoplay playsinline style="width:100%; border-radius:10px; background:#000; max-height:300px; object-fit:cover;"></video>
-      <div style="display:flex; gap:0.5rem; margin-top:0.75rem;">
-        <button id="wc-snap-btn" type="button" class="btn btn-primary" style="flex:1; justify-content:center;">📷 Snap &amp; Upload</button>
-        <button id="wc-fallback-btn" type="button" class="btn btn-secondary">Pick File</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= DELETE PASSWORD VERIFICATION MODAL ================= -->
-  <div id="delete-pw-modal" class="hidden" aria-hidden="true">
-    <div class="unlock-card" role="dialog" aria-modal="true">
-      <button id="dpw-close" class="unlock-close" type="button" aria-label="Close">&times;</button>
-      <div class="unlock-title">Password Required to Delete</div>
-      <p id="dpw-desc" style="font-size:0.83rem; color:#94a3b8; margin-bottom:0.85rem;">Enter password to confirm deletion.</p>
-      <form id="dpw-form" autocomplete="off">
-        <input id="dpw-input" type="password" placeholder="Enter current password" autocomplete="off" />
-        <div id="dpw-err" class="modal-err"></div>
-        <button id="dpw-submit" type="submit" class="btn btn-danger" style="width:100%; justify-content:center; padding:0.75rem; margin-top:0.5rem;">Verify &amp; Delete</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- ================= CHANGE PASSWORD MODAL ================= -->
-  <div id="change-pw-modal" class="hidden" aria-hidden="true">
-    <div class="unlock-card" role="dialog" aria-modal="true">
-      <button id="cpw-close" class="unlock-close" type="button" aria-label="Close">&times;</button>
-      <div class="unlock-title">Change Hidden Key Password</div>
-      <form id="cpw-form" autocomplete="off">
-        <input id="cpw-old" type="password" placeholder="1. Enter existing password" autocomplete="off" />
-        <input id="cpw-new" type="password" placeholder="2. Enter new password" autocomplete="new-password" />
-        <input id="cpw-confirm" type="password" placeholder="3. Confirm new password" autocomplete="new-password" />
-        <div id="cpw-err" class="modal-err"></div>
-        <button id="cpw-submit" type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:0.75rem; margin-top:0.4rem;">Update Password</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- ================= DRIVE ACTION MODAL ================= -->
-  <div id="folder-modal" class="hidden" aria-hidden="true">
-    <div class="unlock-card" role="dialog" aria-modal="true">
-      <button id="folder-modal-close" class="unlock-close" type="button" aria-label="Close">&times;</button>
-      <div class="unlock-title" id="folder-modal-title">New Folder</div>
-      <form id="folder-modal-form" autocomplete="off">
-        <div id="folder-modal-body"><input id="folder-name-input" type="text" placeholder="Enter name..." autocomplete="off" /></div>
-        <button id="folder-modal-submit" type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:0.75rem; margin-top:0.75rem;">Confirm</button>
-      </form>
-    </div>
-  </div>
 
   <!-- ================= FULL-SCREEN VIEWER & PLAYER ================= -->
   <div id="lightbox" class="hidden" aria-hidden="true">
     <div class="lb-top">
-      <div class="lb-left"><span id="lb-counter" class="lb-counter">1 / 1</span><span id="lb-filename" class="lb-filename">item</span></div>
+      <div class="lb-left">
+        <span id="lb-counter" class="lb-counter">1 / 1</span>
+        <span id="lb-filename" class="lb-filename">item</span>
+      </div>
       <div class="lb-actions">
         <button id="lb-autoplay" type="button" class="btn btn-secondary">▶ Auto Loop</button>
         <button id="lb-download" type="button" class="btn btn-primary">⬇ Download</button>
@@ -429,7 +382,11 @@
       <button id="lb-prev" class="lb-nav" type="button" aria-label="Previous">&#8249;</button>
       <img id="lb-img" class="hidden" alt="" />
       <video id="lb-video" class="hidden" controls playsinline></video>
-      <div id="lb-audio-box" class="audio-box hidden"><div class="audio-art">🎵</div><div id="lb-audio-title" class="audio-title">Audio Track</div><audio id="lb-audio" controls></audio></div>
+      <div id="lb-audio-box" class="audio-box hidden">
+        <div class="audio-art">🎵</div>
+        <div id="lb-audio-title" class="audio-title">Audio Track</div>
+        <audio id="lb-audio" controls></audio>
+      </div>
       <button id="lb-next" class="lb-nav" type="button" aria-label="Next">&#8250;</button>
     </div>
   </div>
@@ -442,6 +399,6 @@
   <div id="toast-stack" class="toast-stack"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js"></script>
 </body>
 </html>
